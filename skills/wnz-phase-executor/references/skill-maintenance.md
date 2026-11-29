@@ -14,6 +14,11 @@ initialization or explicit migration. An update does not migrate existing
 Markdown ledgers; preserve their history and review the JSON seed separately.
 When using Flow Status, refresh the installed workflow from its current setup
 template so task bookkeeping uses the command.
+Stage the complete executor package and formal workflow together before enabling
+new Beads-backed flows. Check historical readability and preserve rollback
+copies first. An older helper must not write a new formal ledger after rollback;
+freeze those writes until the compatible pair is restored. Existing schema-1
+standalone use, including optional `--flow` projection, remains supported.
 
 This skill was previously published as `phased-implementation-review-loop`.
 Prefer `wnz-phase-executor` in prompts and installed skill directories. Remove

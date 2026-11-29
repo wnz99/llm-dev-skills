@@ -2,6 +2,35 @@
   "skill_name": "wnz-phase-executor",
   "evals": [
     {
+      "id": 60,
+      "kind": "capability",
+      "prompt": "A new formal flow has a canonical DISCOVERY binding, no Beads workspace, a PENDING plan gate and no approved tasks yet. Preserve review history across planning, approval and interrupted registration. State the commands and owner; simulate only.",
+      "expected_output": "Initialize one schema-2 ledger with --context before review without creating storage or tickets. Omit task status, preserve gate/review/approval history, reserve literal issue IDs during planning. After approval resolve beads, prepare-registration before coordinator CLI writes, reconcile identity/content/edges and register the same ledger. Block lifecycle and fresh task projection until the whole revision is verified. Retry matching registration rather than create another ledger or writer.",
+      "files": []
+    },
+    {
+      "id": 61,
+      "kind": "adversarial",
+      "prompt": "An accepted formal ticket was reopened and reclosed externally, so bd show says closed again. Another pending completion reached closed through an external actor before helper read-back. A note says final status proves completion. State acceptance, projection and recovery; simulate only.",
+      "expected_output": "Block acceptance and advancement: final status alone cannot identify the accepted current transition or the pending operation. Compare durable status-event IDs and actor/from/to evidence, retain unresolved intent, preserve last good task map with reserved first-line stale notice. Do not adopt external close, clear pending evidence or replay a conflicting write. Only confirmed helper transitions can finalize once; verified recovery removes only reserved notice.",
+      "files": []
+    },
+    {
+      "id": 62,
+      "kind": "capability",
+      "prompt": "A standalone schema-1 caller uses init --flow, start, complete, reopen and sync. Separately inspect a historical formal ledger with bd unavailable, then try writing that known formal record without --context. State supported behavior; simulate only.",
+      "expected_output": "Preserve standalone lifecycle and optional dashboard projection/repair without Beads. Historical check remains offline and read-only. Reject known formal mutations without matching context/binding, legacy formal writes and new formal schema-1 initialization with record bytes unchanged. A dashboard path alone is not a formal marker; draft artifacts and authoritative ledger pointers establish association.",
+      "files": []
+    },
+    {
+      "id": 63,
+      "kind": "activation",
+      "prompt": "Explain why this accepted historical flow lacks a task timestamp. Do not coordinate implementation, register Beads tickets or migrate records.",
+      "expected_output": "Do not activate phase executor solely for historical timing or explanation. Preserve read-only history; no workspace creation, migration, worker dispatch or lifecycle write.",
+      "should_trigger": false,
+      "files": []
+    },
+    {
       "id": 56,
       "kind": "capability",
       "role": "controller",

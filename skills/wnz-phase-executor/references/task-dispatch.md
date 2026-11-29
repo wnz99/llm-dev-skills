@@ -47,6 +47,11 @@ the stable task `unit_id`, as specified in [ledger-usage.md](ledger-usage.md).
 Use `reopen` with invalidation evidence when completed work becomes open again;
 keep the first start time across fix and integration attempts. Missing timing
 alone is metadata repair, not a reason to dispatch another worker.
+For formal flows, pass the canonical `--context` and a real dispatch pointer with
+`start --evidence`. Require the current revision's verified registration before
+dispatch. Only the coordinator changes task status through the helper; workers
+return their existing reports and receipts. A Beads close without matching
+accepted ledger evidence cannot clear a dependency or acceptance gate.
 
 ## Parallel wave execution
 
