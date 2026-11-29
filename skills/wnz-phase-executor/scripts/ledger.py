@@ -336,8 +336,7 @@ def approved(ledger):
     nonempty(ledger.get("execution_authorization"), "execution_authorization")
 
 
-def beads_call(binding, *arguments, actor=None, readonly=True):
-    workspace = Path(binding["workspace"])
+def beads_route(workspace, *, for_write):
     storage = workspace / ".beads"
     if not storage.is_dir() or storage.is_symlink() or (storage / "redirect").exists():
         raise ValueError("pinned local Beads storage is missing, redirected or symlinked")
@@ -354,15 +353,14 @@ def beads_call(binding, *arguments, actor=None, readonly=True):
     environment = {key: os.environ[key] for key in ("PATH", "HOME", "USER", "SYSTEMROOT") if key in os.environ}
     environment.update(BEADS_DIR=str(storage), BD_NON_INTERACTIVE="1",
                        BD_DISABLE_METRICS="1", DOLT_METRICS_DISABLED="1",
+                       BD_BACKUP_ENABLED="false", BD_EXPORT_AUTO="false",
+                       BD_DOLT_LOCAL_ONLY="true",
                        XDG_CONFIG_HOME=str(storage / "runtime/config"),
                        XDG_DATA_HOME=str(storage / "runtime/data"),
                        XDG_STATE_HOME=str(storage / "runtime/state"))
     command = ["bd", "--sandbox", "--json", "--dolt-auto-commit", "on"]
-    if readonly:
-        command.append("--readonly")
-    if actor:
-        command += ["--actor", actor]
-    context = subprocess.run([*command, "context"], cwd=workspace, env=environment,
+    inspection = [*command, "--readonly"]
+    context = subprocess.run([*inspection, "context"], cwd=workspace, env=environment,
                              capture_output=True, text=True, check=False, timeout=30)
     if context.returncode:
         raise ValueError(f"cannot verify effective Beads workspace: {context.stdout.strip()} {context.stderr.strip()}")
@@ -371,15 +369,26 @@ def beads_call(binding, *arguments, actor=None, readonly=True):
         or route.get("beads_dir") != str(storage) or route.get("repo_root") != str(workspace)
         or route.get("database") != metadata.get("dolt_database")):
         raise ValueError("effective Beads route differs from pinned local storage")
-    if not readonly:
-        for key in ("backup.enabled", "export.auto", "sync.remote"):
-            setting = subprocess.run([*command, "--readonly", "config", "get", key], cwd=workspace,
+    if for_write:
+        for key, expected in (("backup.enabled", False), ("export.auto", False), ("dolt.local-only", True)):
+            setting = subprocess.run([*inspection, "config", "get", key], cwd=workspace,
                                      env=environment, capture_output=True, text=True, check=False, timeout=30)
             if setting.returncode:
                 raise ValueError(f"cannot verify safe Beads setting: {key}")
-            value = json.loads(setting.stdout)
-            if value.get("effective", value.get("value")) not in (False, None, "", "false"):
-                raise ValueError(f"Beads {key} must be disabled for guarded local writes")
+            config = json.loads(setting.stdout)
+            value = config.get("effective", config.get("value"))
+            if value is not expected and value != str(expected).lower():
+                raise ValueError(f"Beads must report {key}={str(expected).lower()} for this invocation")
+    return command, environment
+
+
+def beads_call(binding, *arguments, actor=None, readonly=True):
+    workspace = Path(binding["workspace"])
+    command, environment = beads_route(workspace, for_write=not readonly)
+    if readonly:
+        command.append("--readonly")
+    if actor:
+        command += ["--actor", actor]
     result = subprocess.run([*command, *arguments], cwd=workspace, env=environment,
                             capture_output=True, text=True, check=False, timeout=30)
     if result.returncode:
@@ -629,9 +638,11 @@ def formal_run(args, ledger, path, timestamp):
 
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--ledger", required=True, type=file_path)
+    cli.add_argument("--ledger", type=file_path, help="required for ledger commands")
     cli.add_argument("--context", type=Path, help="canonical formal draft directory; never the standalone --flow projection")
     commands = cli.add_subparsers(dest="command", required=True)
+    preflight = commands.add_parser("preflight", help="check an existing Beads workspace without writing")
+    preflight.add_argument("workspace", type=Path)
     init = commands.add_parser("init", help="initialize from a reviewed JSON seed; never overwrite")
     init.add_argument("--seed", required=True, type=file_path)
     init.add_argument("--flow", type=file_path)
@@ -660,6 +671,14 @@ def parser():
 
 def run(args):
     path = args.ledger
+    if args.command == "preflight":
+        if path is not None or args.context is not None:
+            raise ValueError("preflight takes a workspace without --ledger or --context")
+        beads_route(args.workspace.resolve(strict=True), for_write=True)
+        print("OK Beads workspace (isolated guarded writes)")
+        return
+    if path is None:
+        raise ValueError("--ledger is required for ledger commands")
     if args.command == "check":
         ledger = read(path)
         validate(ledger)

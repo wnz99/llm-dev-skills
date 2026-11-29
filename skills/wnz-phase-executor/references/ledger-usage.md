@@ -76,7 +76,25 @@ their correlation behavior is established. Initialize absent storage only after
 approval, in its actual workspace directory, with `--sandbox`, an explicit
 prefix, `--skip-agents`, `--skip-hooks` and `--non-interactive`. Do not use
 `-C` to initialize an absent workspace. Do not configure clients, remotes or
-global storage. Existing authorized storage must use the same pinned route.
+global storage. Test an existing authorized workspace before recording its
+binding. Repeat the check after provisioning a new workspace and before
+coordinator ticket or dependency writes.
+
+```sh
+python3 SCRIPT preflight /absolute/BEADS_WORKSPACE
+```
+
+Preflight takes no ledger or draft. It checks the pinned context and the
+effective settings of an isolated write invocation using read-only CLI
+commands. An existing workspace can keep its backup, export and sync settings.
+For each coordinator registration write, use the pinned environment described
+below, including its three command-scoped overrides. Run `bd` from the
+canonical workspace with `--sandbox --json --dolt-auto-commit on`. Inherit
+only `PATH`, `HOME`, `USER` and `SYSTEMROOT` when present. Set
+`BEADS_DIR` to the workspace's `.beads` directory. Set `XDG_CONFIG_HOME`,
+`XDG_DATA_HOME` and `XDG_STATE_HOME` to its `runtime/config`, `runtime/data`
+and `runtime/state` directories, respectively. Set `BD_NON_INTERACTIVE`,
+`BD_DISABLE_METRICS` and `DOLT_METRICS_DISABLED` to `1`.
 
 The current gate must be `APPROVED`, with an `APPROVED` `plan_review` matching
 `semantic_revision`, `cycle_id` and round 1 or 2. Keep separate nonempty
@@ -144,9 +162,12 @@ Event UUIDs and actors establish correlation; second-resolution timestamps or
 the final status alone do not. Reads verify the pinned workspace, issue identity,
 registered content and edges. Ambient Beads/server overrides are discarded;
 the CLI uses sandbox mode with metrics disabled and verifies local embedded
-storage. Guarded writes also require backup, automatic export and `sync.remote`
-to be disabled. The helper retains the actual `HOME` value rather than
-redirecting it.
+storage. Each isolated invocation sets `BD_BACKUP_ENABLED=false`,
+`BD_EXPORT_AUTO=false` and `BD_DOLT_LOCAL_ONLY=true` in its subprocess
+environment. Preflight and guarded writes verify that Beads reports all three
+effective values. Sandbox mode also disables automatic pushes. The helper
+retains the actual `HOME` value and leaves persistent settings intact, so
+normal Beads commands can still back up, export and sync.
 
 A failed or lost CLI response always receives read-back. `sync` finalizes a
 confirmed pending operation without replaying the external write. If no write

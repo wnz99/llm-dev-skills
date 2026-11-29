@@ -70,7 +70,8 @@ the verified CLI route and its safety checks. Setup never provisions storage.
 Resolve one canonical workspace from the verified permanent checkout, never
 from a linked worktree's path or ambient Beads context. Reuse an existing
 project workspace only when its storage and visibility are authorized for this
-flow and its local embedded route meets the helper's checks. Otherwise choose
+flow and `python3 SCRIPT preflight WORKSPACE` passes before you record the
+binding. Resolve `SCRIPT` from the installed executor package. Otherwise choose
 private local storage outside tracked files: let `project_key` be the first
 16 lowercase hexadecimal characters of SHA-256 of the canonical checkout's
 UTF-8 absolute path. Use `<state-root>/feature-flow/beads/<project_key>` with
@@ -103,14 +104,11 @@ Then use the explicit prefix and `bd --sandbox init --skip-agents --skip-hooks
 --non-interactive --prefix PREFIX`. Beads creates its generated Git files and
 local role setting inside that new private workspace; keep them confined there.
 Use the ledger reference's pinned local
-environment for every coordinator `bd` call: actual HOME retained, ambient
-Beads/server/remote overrides removed, explicit `BEADS_DIR`, isolated runtime
-XDG directories, metrics disabled, sandbox and Dolt auto-commit on. Verify
-`bd --sandbox --json --readonly context` resolves the exact workspace and
-embedded database; backup, automatic export and `sync.remote` must be disabled
-before writes. Do not change clients, hooks, tracked policy or remotes, use
-global storage, or push/sync to a remote. A shared workspace failing these
-conditions needs a private binding before plan review, not silent reconfiguration.
+environment for every coordinator `bd` call, including command-scoped backup,
+export and remote-sync isolation. Run `python3 SCRIPT preflight WORKSPACE`
+before writing tickets or edges to verify the same isolated route. Leave
+persistent Beads settings, client configuration, hooks, tracked policy and
+remotes as configured. Keep coordinator calls on local storage.
 
 Use normal coordinator CLI commands, not another registration service. Check
 each reserved ID with `show --json` first. Create only missing approved IDs with
