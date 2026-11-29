@@ -116,8 +116,17 @@ Task lifecycle metadata is managed by the bundled ledger command. Read
 changes or dashboard repair. Use the JSON below as a reviewed seed; replace
 placeholders and keep unknown times `null`. The command adds schema, update,
 history and dashboard metadata. Worker-native results remain in reports;
-task status is only `pending`, `in_progress` or `done`. Missing timing metadata
+standalone task status is only `pending`, `in_progress` or `done`. Missing timing metadata
 does not make source state uncertain and never justifies a worker dispatch.
+
+The skeleton below is a standalone schema-1 seed. For a new formal flow, retain
+the same gate, review and authority fields, but omit every task `status`.
+Follow [ledger-usage.md](ledger-usage.md#initialize-a-new-formal-flow-before-review)
+for the canonical `--context` binding and schema-2 task fields, including reserved
+`beads_id`, description, acceptance and dependencies. Initialize before review
+with a `PENDING` gate, even if tasks or the Beads workspace do not exist yet.
+After approval, register that revision in the same ledger before dispatch or
+fresh projection. Beads owns formal status; the ledger owns evidence and times.
 
 ```json
 {

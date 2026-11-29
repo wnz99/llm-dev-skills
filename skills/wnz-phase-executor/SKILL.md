@@ -39,8 +39,10 @@ Before ledger initialization or first dispatch, read
 Use its canonical envelopes/current view; reload after resume when unavailable.
 Read [`references/ledger-usage.md`](references/ledger-usage.md) before ledger
 initialization, explicit migration, task lifecycle changes or dashboard repair.
-Use its bundled command for task status and timing; keep gate decisions under
-the existing evidence and authorization rules.
+Use its bundled command for task timing and status projection. New formal
+feature flows use its schema-2 Beads binding and registration boundary; standalone
+execution retains schema 1. Keep gate decisions under the existing evidence
+and authorization rules. Historical formal flows remain read-only.
 The boundary's ordered transition table selects the next existing action.
 
 Before dispatching implementation:
@@ -73,6 +75,7 @@ Before dispatching implementation:
 - `wnz-dead-code`: owns mandatory audit/cleanup evidence for plan steps and independent code-review audits.
 - `wnz-grill-me`: required only for an accepted or explicitly requested clarification interview before dependent planning.
 - `wnz-repo-cleanup`: required for the final task-owned worktree/local-branch inventory and housekeeping handoff; it owns discovery, retention, item-level approval and safe removal.
+- `beads`: required before coordinator ticket or dependency writes for a new formal feature flow. It supplies the normal Beads CLI workflow; standalone execution and historical reads do not require it. Obtain it through host discovery/installation from [steveyegge/beads](https://github.com/steveyegge/beads); stop affected registration if missing. Read the bundled ledger reference for the supported local CLI route.
 
 Resolve these by name through the host's installed-skill discovery before the
 affected work. Obtain missing skills from their matching directory in
