@@ -2,6 +2,13 @@
   "skill_name": "wnz-phase-executor",
   "evals": [
     {
+      "id": 64,
+      "kind": "capability",
+      "prompt": "Simulate new formal planning for an authorized embedded Beads workspace with automatic backup, export and remote sync configured. Preflight passes for that workspace under the helper's isolated invocation. Later, a different candidate reports that its effective automatic export stayed enabled. State when to bind and how to handle each workspace and its settings. Do not run writes.",
+      "expected_output": "Before recording a binding, run the executor's read-only preflight. The passing workspace can be bound with persistent settings intact. Use the command-scoped backup/export/local-only settings and sandbox for executor and registration calls. Refuse a workspace that fails effective isolation, and select compatible private storage before planning rather than reconfiguring the shared workspace. Continue normal approval and accepted transition checks.",
+      "files": []
+    },
+    {
       "id": 60,
       "kind": "capability",
       "prompt": "A new formal flow has a canonical DISCOVERY binding, no Beads workspace, a PENDING plan gate and no approved tasks yet. Preserve review history across planning, approval and interrupted registration. State the commands and owner; simulate only.",

@@ -567,35 +567,56 @@ class FormalTaskLedgerTests(unittest.TestCase):
             self.run_cli("recover-time", "T1", "--field", "completed_at", "--at", "2020-01-01T00:00:00Z", "--evidence", "timestamped.md")
         self.assertEqual(self.ledger.read_bytes(), before)
 
-    def test_pinned_cli_route_ignores_ambient_redirects_and_blocks_backup(self):
+    def test_shared_workspace_preflight_and_writes_require_effective_isolation(self):
         storage = Path(self.binding["workspace"]) / ".beads"
         storage.mkdir(parents=True)
         (storage / "metadata.json").write_text(json.dumps({"dolt_mode": "embedded", "backend": "dolt", "dolt_database": "t1"}))
-        (storage / "config.yaml").write_text("")
-        backup = False
+        config = storage / "config.yaml"
+        settings = "backup:\n  enabled: true\nexport:\n  auto: true\nsync:\n  remote: team\n"
+        config.write_text(settings)
+        effective = {"backup.enabled": False, "export.auto": "false", "dolt.local-only": True}
         mutations = []
+
         def cli(command, **options):
             environment = options["env"]
             self.assertEqual(environment["BEADS_DIR"], str(storage))
             self.assertNotIn("BEADS_DOLT_SERVER_HOST", environment)
             self.assertNotIn("TMPDIR", environment)
             self.assertEqual(environment["BD_DISABLE_METRICS"], "1")
+            self.assertEqual(environment["BD_BACKUP_ENABLED"], "false")
+            self.assertEqual(environment["BD_EXPORT_AUTO"], "false")
+            self.assertEqual(environment["BD_DOLT_LOCAL_ONLY"], "true")
+            self.assertIn("--sandbox", command)
             if command[-1] == "context":
+                self.assertIn("--readonly", command)
                 value = {"is_redirected": False, "dolt_mode": "embedded", "beads_dir": str(storage),
                          "repo_root": self.binding["workspace"], "database": "t1"}
             elif "config" in command:
-                value = {"value": backup if command[-1] == "backup.enabled" else ""}
+                self.assertIn("--readonly", command)
+                value = {"effective": effective[command[-1]]}
             else:
+                self.assertNotIn("--readonly", command)
                 mutations.append(command)
                 value = [{}]
             return subprocess.CompletedProcess(command, 0, json.dumps(value), "")
-        with patch.dict(os.environ, {"BEADS_DIR": "/global/redirect", "BEADS_DOLT_SERVER_HOST": "remote.invalid"}):
+
+        preflight = self.module.parser().parse_args(["preflight", self.binding["workspace"]])
+        with patch.dict(os.environ, {"BEADS_DIR": "/global/redirect", "BEADS_DOLT_SERVER_HOST": "remote.invalid",
+                                     "BD_BACKUP_ENABLED": "true", "BD_DOLT_LOCAL_ONLY": "false"}):
             with patch.object(self.module.subprocess, "run", side_effect=cli):
+                before = self.ledger.read_bytes(), self.flow.read_bytes()
+                self.module.run(preflight)
+                self.assertEqual(mutations, [])
+                self.assertEqual((self.ledger.read_bytes(), self.flow.read_bytes()), before)
                 self.real_beads_call(self.binding, "update", "t1-task", "--if-status", "open", "--status", "in_progress", actor="operation", readonly=False)
-                backup = True
-                with self.assertRaisesRegex(ValueError, "backup.enabled must be disabled"):
-                    self.real_beads_call(self.binding, "update", "t1-task", "--if-status", "open", "--status", "in_progress", actor="other", readonly=False)
+                for key, unsafe in (("backup.enabled", True), ("export.auto", None), ("dolt.local-only", False)):
+                    with self.subTest(key=key), patch.dict(effective, {key: unsafe}):
+                        with self.assertRaisesRegex(ValueError, key):
+                            self.module.run(preflight)
+                        with self.assertRaisesRegex(ValueError, key):
+                            self.real_beads_call(self.binding, "update", "t1-task", "--if-status", "open", "--status", "in_progress", actor="other", readonly=False)
         self.assertEqual(len(mutations), 1)
+        self.assertEqual(config.read_text(), settings)
 
 
 if __name__ == "__main__":
