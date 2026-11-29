@@ -16,7 +16,7 @@ Conversation before workflow:
 
 ## Local flow identity
 
-A flow needs no Linear issue or external ticket. Choose a stable local flow ID such as `cache-cleanup`. Schema 1 keeps the historical `ticket` key for that required ID; normally use the same ID as the draft directory name. Omit `linear_id` or set it to `null` when unlinked, and use `prs: []` until a PR is attached. Never infer a Linear association from the local ID, folder, title or branch. Existing linked records keep their explicit associations. Create a real draft from the `PLAN.template.md`, `DISCOVERY.template.md` and `FLOW.example.json` files in the templates directory from **Repository settings**; render the heading markers with the local flow ID and title, and replace the example's ID, title and timestamp.
+A flow needs no Linear issue or remote ticket service. New formal flows require local Beads task tickets as **Beads planning and registration** describes. Choose a stable local flow ID such as `cache-cleanup`. Schema 1 keeps the historical `ticket` key for that required ID; normally use the same ID as the draft directory name. Omit `linear_id` or set it to `null` when unlinked, and use `prs: []` until a PR is attached. Never infer a Linear association from the local ID, folder, title or branch. Existing linked records keep their explicit associations. Create a real draft from the `PLAN.template.md`, `DISCOVERY.template.md` and `FLOW.example.json` files in the templates directory from **Repository settings**; render the heading markers with the local flow ID and title, and replace the example's ID, title and timestamp.
 
 The canonical private draft root is the permanent repository main checkout's `.planning/drafts/`, shared by linked worktrees. Find that checkout with `git worktree list`; verify it is a permanent checkout, not bare metadata or a temporary worktree. Do not create a second writable flow in a temporary worktree. On another machine, use its permanent repository checkout and adapt the local absolute dashboard/validator paths in **Repository settings**. Shared schema and validator tools remain external user tooling. Preserve existing flow state elsewhere and coordinate migration with its owner before writing; never create a second writable copy. Stop if the permanent checkout is missing or ambiguous.
 
@@ -26,7 +26,7 @@ The workflow below applies after the user chooses formal planning:
 - Give reviewers requirements and FLOW.json `simplicity` decisions as unbiased evidence. Prefer correct removal or reuse; unresolved requirement conflicts need the user's decision.
 - Require host-discovered `wnz-independent-review` before every substantive review or audit, including content, design, simplicity and final validations. Apply its fresh native non-inheriting routing contract; pass bounded requirements, accepted decisions/rules and artifact/evidence pointers, never author reasoning or conversation history. An already qualified reviewer applies helpers within its assignment without recursion. Keep isolation evidence in existing canonical reports/metadata pointers. If prerequisites fail, preserve current phase/cycle and report the blocker, next action and evidence; fabricate no completed review or semantic round reset. Author safety checks and operational inventory remain self-checks, never independent approval.
 - Each flow's private dashboard projection lives in `PRIMARY_REPO/.planning/drafts/<flow-id>/FLOW.json` (untracked; schema: `{{FLOW_PLUGIN_ROOT}}/src/flowCore.ts`). Keep only `PLAN.md`, `DISCOVERY.md` and `FLOW.json` there (extra files only when condensing would lose decisions; list them in `DISCOVERY.md`). The coordinator writes supported review summaries, approvals, simplicity removals and resume notes into FLOW.json; the executor ledger command projects task status. Use existing evidence strings for authoritative artifact pointers. After each coordinator write set `updated_at`, `step`, the step's `steps[n]` evidence, and run the validator from **Repository settings**.
-- FLOW.json carries static dashboard timing and titles; never invent either. When `step` moves to a step, write `steps[n] = {state: "active", evidence, started_at}`. When the step ends, set its final state and `completed_at`. Moving back to an earlier step: mark a step done only if it really finished; remove an unfinished step's record. Re-entering a step keeps its first `started_at` and removes `completed_at`. Resolve `references/ledger-usage.md` and `scripts/ledger.py` through the host-discovered `wnz-phase-executor` package. Its command owns task status, timing and projection to FLOW.json; use lifecycle commands at dispatch, accepted completion and reopening, then `sync` for projection repair. Do not maintain a second manual task mapping. Migration of an existing Markdown ledger requires an explicitly reviewed JSON seed and preserves the original history; do not migrate active flows automatically. Times are ISO-8601 with offset and no later than `updated_at`. Elapsed is wall-clock time, including reviews, retries and pauses. Keep phase timing under the separate rules below. Run the existing full schema validator after writes and fix every validation error; helper consistency checks do not replace it. If the plugin cannot accept the helper's supported task fields, report the outdated plugin and preserve the canonical ledger while projection repair remains pending.
+- FLOW.json carries static dashboard timing and titles; never invent either. When `step` moves to a step, write `steps[n] = {state: "active", evidence, started_at}`. When the step ends, set its final state and `completed_at`. Moving back to an earlier step: mark a step done only if it really finished; remove an unfinished step's record. Re-entering a step keeps its first `started_at` and removes `completed_at`. Resolve `references/ledger-usage.md` and `scripts/ledger.py` through the host-discovered `wnz-phase-executor` package. Read that reference before ledger initialization, registration or lifecycle work. Beads owns current task status; the helper owns guarded transitions, timing evidence and projection to FLOW.json. Use its formal lifecycle commands with `--ledger LEDGER --context DRAFT` at dispatch, accepted completion and accepted invalidation, then `sync` for recovery. Workers return evidence; only the coordinator writes task lifecycle state. Do not maintain a second task-status map. Serialize coordinator FLOW.json writes with `FLOW.json.lock`; preserve `Beads task status is stale; run ledger sync.` as the first nonblank `next` line until verified helper projection clears it. Times are ISO-8601 with offset and no later than `updated_at`. Elapsed is wall-clock time, including reviews, retries and pauses. Keep phase timing under the separate rules below. Run the existing full schema validator after writes and fix every validation error; helper consistency checks do not replace it. If the plugin cannot accept the helper's supported task fields, report the outdated plugin and preserve the canonical ledger while projection repair remains pending.
 - Record timing for every phase, including planning, reviews, annotation, approval waits, registration and finalization; task timing does not replace phase timing. Persist the phase's real start before doing its work or waiting for approval, then persist its finish before advancing. Premerge GSD summary preparation belongs to phase 11; phase 13 starts only after merge and any required phase 12 work, for final GSD reconciliation and completion verification. Never mark phases 11 and 13 active together. For a skipped or n/a phase, record that decision and its `completed_at`; do not invent a start. On resume, preserve known timestamps and recover missing ones only from authoritative timestamped evidence. Leave unavailable historical times absent and report the gap; never use the resume time, file modification time or `updated_at` as a substitute.
 - `wnz-phase-executor` owns the authoritative execution ledger and detailed role reports. Resolve its runtime references, including `references/coordinator-templates.md` and `references/coordinator-boundary.md`, through the host-discovered skill. Keep that one ledger and its reports in an approved ignored location or external scratch path under executor rules, outside the draft folder; this exception permits required executor evidence, not arbitrary extra files or duplicate transcripts. Never add unsupported gate, dispatch, source-state or role-status fields to schema 1. FLOW.json and GSD summarize supported state and point to canonical evidence; neither can approve an executor gate. On resume recover the canonical ledger and required reports first; missing artifacts block dependent execution even when FLOW.json says done or approved.
 - GSD is the shared, tracked record, written by installed GSD tooling or by the **Tracking record** fallback; write through to it only at milestones: step 8 first resolves the integration branch from current repository policy, falling back to the integration branch from **Repository settings** when policy does not specify one. Stop if neither supplies a decision; resolve the branch with the user before creating the feature worktree. Then create the flow's feature branch from the resolved integration branch (or resume that feature branch) in its own worktree, never the shared main checkout, add it to FLOW.json `branches`, then register GSD as step 8 specifies, creating the quick folder (decisions + short discovery summary + the verbatim approved plan, in `gsd-quick`'s own file names); gsd-quick does not add the `Registered Work` row, so add it to .planning/STATE.md yourself; set FLOW.json `gsd_quick`. Steps 9 and 11 update the quick folder's state/summary file and that row's status with task, review and PR progress. Step 13 content (the quick SUMMARY, and moving the row to `Quick Tasks Completed` referencing the PR number, not a merge sha) is committed as the last commit on the feature branch after the final review and PR review loop pass and before the merge, so it ships in the PR; step 13 is then marked after the merge. Make every later GSD write in that branch/worktree too and commit them there so they reach the repository-approved integration branch with its PR. Never copy FLOW.json itself into GSD, and name draft paths there as plain text, never Markdown links.
@@ -41,18 +41,116 @@ unresolved findings with qualified unchanged evidence; preserve existing gates,
 caps and latest-revision approval binding. No new prep agent, gate or schema.
 
 1. Carry the conversation into planning and confirm any unresolved scope before implementation.
-2. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: offer `wnz-grill-me`, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
+2. Resolve the Beads binding and initialize the canonical schema-2 ledger with a `PENDING` plan gate as **Beads planning and registration** describes, before planner self-review or independent review. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. Give it the binding and ID reservation rule; every independently verifiable task needs a stable `unit_id` and literal `beads_id` before review. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: offer `wnz-grill-me`, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
 3. Run `wnz-plan-simplicity-review` on the whole plan under shared independent routing (fresh non-inheriting native sub-agent). The reviewer remains read-only and returns justified proposals in its assigned report. A fresh `wnz-implementation-planner` applies accepted corrections to the plan; the coordinator projects actual decisions, removals and their reasons into existing FLOW.json `simplicity` and evidence fields. Keep the independent plan gate in step 4.
 4. Apply `wnz-phase-executor`'s `references/independent-plan-review.md` gate with a fresh, read-only `wnz-plan-reviewer`. Use `wnz-implementation-planner` for corrections. Follow the gate's cycles, two-round cap and annotation rules; record verdict and evidence for the latest semantic revision in FLOW.json `reviews`.
 5. If review changes add anything material, re-run the read-only simplicity review on those changes only, using another fresh isolated reviewer. Apply justified corrections through a fresh planner and project actual decisions as in step 3; preserve the existing plan gate and review-cycle limits.
 6. Offer Plannotator annotation when the plan is ready; open it on request and incorporate the feedback (feedback starts a new review cycle).
-7. Wait for user approval of the plan and its decision points before implementation; record it in `approvals.plan`.
-8. Register the approved plan using the installed `gsd-quick` initialization and artifact conventions for tracking. Read that client's workflow and stop before planner/executor dispatch; a full quick invocation also executes work. Without installed GSD, write the **Tracking record** fallback instead. Preserve approved tasks and decisions without replanning. Record the quick path in `gsd_quick`.
+7. Wait for user approval of the latest plan, its task IDs and decision points before implementation. Persist the matching review/gate tuple and separate user execution authorization in the original canonical ledger; record the approval summary in `approvals.plan`.
+8. Register the approved task graph in Beads through **Beads planning and registration**, retaining that ledger and its gate history. Only after full registration succeeds, copy the approved plan using the installed `gsd-quick` initialization and artifact conventions for tracking. Read that client's workflow and stop before planner/executor dispatch; a full quick invocation also executes work. Without installed GSD, write the **Tracking record** fallback instead. Preserve approved tasks and decisions without replanning. Record the quick path in `gsd_quick`.
 9. Execute with `wnz-phase-executor`; it owns `wnz-task-implementer` dispatch, verification, independent `wnz-code-reviewer` task reviews and fix loops. Do not add duplicate gates. Keep detailed execution and review evidence in its canonical ledger/reports; project supported summaries and evidence pointers into FLOW.json.
 10. Content (banks, reference answers, fixtures): model draft, fresh isolated native independent content review through shared routing, user approval, then freeze; record the approval in `approvals.content`.
 11. Apply host-discovered `wnz-ship` to prepare/create the PR with required release notes before the executor's final aggregate review. Stop shipping if that dependency is missing; obtain it from its matching directory in `wnz99/llm-dev-skills` through the host installer or manual installation. Use its template, language policy, commands and publication verification instead of a local creation procedure. Record the returned verified PR in `prs`, then follow the **PR review loop** below. After its merge gate passes, merge using the merge method from **Repository settings**. After the merge record the merge sha in FLOW.json `steps["11"].evidence` only. Keep the flow active while required verification, explicitly authorized live runs or GSD result updates remain.
 12. Paid or live runs only with explicit user approval.
 13. Update GSD context, summary and state with execution results and verification evidence. Complete the **Flow storage cleanup** below before marking FLOW.json `status: done` and `step: 13`, and only after the merge and all required work are verified complete. If required runs happen after merge, record pending work honestly in the premerge summary; publish later GSD results through the repository-approved follow-up branch/PR process using `wnz-ship` for PR creation, not direct writes to a shared integration checkout.
+
+## Beads planning and registration
+
+Before new formal planning, discover `beads` and the compatible complete
+`wnz-phase-executor` package through the host. Obtain missing skills from their
+canonical sources (`https://github.com/steveyegge/beads` and
+`https://github.com/wnz99/llm-dev-skills`) through the host installer or manual
+installation when authorized. Missing skill, `bd`, Python or compatible helper
+blocks affected planning/execution; report the dependency without creating
+storage. Side-effect-free preflight checks CLI version/help for explicit IDs,
+JSON show/history, actor attribution, guarded `update --if-status`, dependencies,
+sandbox and embedded initialization. Read the executor's ledger reference for
+the verified CLI route and its safety checks. Setup never provisions storage.
+
+Resolve one canonical workspace from the verified permanent checkout, never
+from a linked worktree's path or ambient Beads context. Reuse an existing
+project workspace only when its storage and visibility are authorized for this
+flow and its local embedded route meets the helper's checks. Otherwise choose
+private local storage outside tracked files: let `project_key` be the first
+16 lowercase hexadecimal characters of SHA-256 of the canonical checkout's
+UTF-8 absolute path. Use `<state-root>/feature-flow/beads/<project_key>` with
+prefix `ff` plus the first eight characters of `project_key`. `state-root` is
+the canonical absolute `XDG_STATE_HOME` when set, otherwise `$HOME/.local/state`.
+Record this choice once; resumes and linked worktrees reuse it even if their
+environment changes. Do not create an absent workspace yet.
+
+Record exactly one fenced JSON execution object in DISCOVERY.md, using the
+ledger reference's shape: `mode: "beads"`, `flow_id`, canonical `checkout`,
+`workspace`, `prefix` and external/ignored `ledger_path`. Initialize that ledger
+with `--ledger LEDGER --context DRAFT init --seed SEED`, a `PENDING` gate and
+optionally empty tasks before review. This calls no Beads command. The planner
+then reserves `<prefix>-<task_key>` for each task, where `task_key` is the first
+16 lowercase hexadecimal characters of SHA-256 of UTF-8 `flow_id`, one NUL byte,
+then stable `unit_id`. Put the literal ID beside its unit in PLAN.md. Check
+uniqueness; retain IDs for unchanged identities across revisions. Approval
+binds these literal IDs. Each ledger task copies the approved title,
+description (deliverable, ownership, constraints), acceptance and dependency
+unit IDs; schema 2 has no persistent task `status`.
+
+Keep all reviews, gate tuples, approvals and reports in the same canonical
+ledger before workspace/ticket creation. After step 7, run
+`--ledger LEDGER --context DRAFT prepare-registration --evidence APPROVAL_REF`.
+Only then provision absent storage in its actual directory with private
+permissions. In a newly created private workspace, run `git init` there first:
+the verified Beads context reader needs that workspace's own Git root. Do not
+initialize or reconfigure an existing user workspace or the source checkout.
+Then use the explicit prefix and `bd --sandbox init --skip-agents --skip-hooks
+--non-interactive --prefix PREFIX`. Beads creates its generated Git files and
+local role setting inside that new private workspace; keep them confined there.
+Use the ledger reference's pinned local
+environment for every coordinator `bd` call: actual HOME retained, ambient
+Beads/server/remote overrides removed, explicit `BEADS_DIR`, isolated runtime
+XDG directories, metrics disabled, sandbox and Dolt auto-commit on. Verify
+`bd --sandbox --json --readonly context` resolves the exact workspace and
+embedded database; backup, automatic export and `sync.remote` must be disabled
+before writes. Do not change clients, hooks, tracked policy or remotes, use
+global storage, or push/sync to a remote. A shared workspace failing these
+conditions needs a private binding before plan review, not silent reconfiguration.
+
+Use normal coordinator CLI commands, not another registration service. Check
+each reserved ID with `show --json` first. Create only missing approved IDs with
+`create --id ID --title TITLE --description DESCRIPTION --acceptance ACCEPTANCE
+--metadata JSON`; metadata contains immutable
+`executor_identity: {"flow_id":"FLOW_ID","unit_id":"UNIT_ID"}`. Read each
+issue back and compare identity and full approved contents. A retry reuses a
+matching issue; collisions or unexplained drift block registration. Wire
+`dep add DEPENDENT_ID PREREQUISITE_ID`; verify blocking edges from `show`,
+whose acceptance field is `acceptance_criteria`. After the entire approved
+active graph agrees, run `--ledger LEDGER --context DRAFT register --evidence
+READBACK_REF`. Only its successful read-back permits dispatch, fresh task
+projection or copying that revision to GSD.
+
+For an approved amendment, preserve the ledger, task identities and history.
+Record the new review/approval tuple, then prepare that revision before replacing
+its graph or changing tickets. Reconcile only approved additions, edits and
+dependency changes; remove superseded flow-owned edges. Keep removed tasks
+with `retired: true`, their IDs and evidence; close their tickets as retired,
+not as accepted implementation. Exclude them from active dispatch/projection.
+Read back the complete graph and register the new revision before resuming.
+On interruption, recover the same ledger and pending revision, inspect existing
+issues and apply only outstanding approved changes. Never reset gates or
+create replacement tickets/ledgers. Preparing a newer approved revision may
+replace an interrupted pending revision while retaining its history.
+
+## Historical access and cutover
+
+Previous plans, ledgers and FLOW.json records remain read-only history without
+Beads. Read them directly, use helper `check` for metadata inspection, and use
+the unchanged dashboard/validator offline. No Beads loader or reader dependency
+is needed. Historical formal flows without a binding cannot be mutated or
+migrated by this workflow; do not bypass this rule by omitting `--context` or
+using standalone commands. A new formal flow with missing/mismatched binding
+also blocks writes. Schema-1 standalone executor use, explicit reviewed history
+import and optional `--flow` projection remain supported under the executor's
+standalone contract. Finish an in-flight rollout under its original tooling
+before enabling the new workflow and compatible writer for future flows.
+Rollback preserves new artifacts and freezes affected formal writes until a
+compatible workflow/helper is restored; the schema-1 read path stays available.
 
 ## Flow storage cleanup
 

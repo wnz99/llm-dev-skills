@@ -2,7 +2,7 @@
 
 One read-only dashboard for Claude Code, Codex and any Git repository using the standard 13-step `FLOW.json` workflow. Canonical source lives in `wnz99/llm-dev-skills`, under `plugins/flow-status`; the plugin ID is `herdr.flow-status`.
 
-Flows need no Linear issue or external ticket. Choose a stable local flow ID such as `cache-cleanup` and store its record at `.planning/drafts/cache-cleanup/FLOW.json`. Schema 1 keeps the historical `ticket` key for this required local ID. Omit `linear_id` or set it to `null` when unlinked; attach a Linear issue explicitly when wanted. Use `prs: []` when no PR is attached. Existing linked records keep working without migration.
+Flows need no Linear issue or remote ticket service. New formal workflows require local Beads task tickets and a compatible executor package; setup checks these without creating storage. The read-only dashboard and historical records need no Beads installation. Choose a stable local flow ID such as `cache-cleanup` and store its record at `.planning/drafts/cache-cleanup/FLOW.json`. Schema 1 keeps the historical `ticket` key for this required local ID. Omit `linear_id` or set it to `null` when unlinked; attach a Linear issue explicitly when wanted. Use `prs: []` when no PR is attached. Existing linked records keep working without migration.
 
 ## Set up the flow
 
@@ -26,6 +26,17 @@ herdr plugin link "$PWD" --enabled
 The dashboard reads `.planning/drafts/<flow-id>/FLOW.json` from the primary Git worktree, including when opened from linked worktrees. It selects the pane's current branch flow or the most recently updated active flow. Invalid/missing records stay visible with errors. It shows the recorded next action, every step and task as one list, and optional Linear/PR status. Each row shows its own record: status, summary, elapsed time and finish time when recorded. It never infers completion, titles or times. Records with task titles, task times and `active` steps need this plugin version. Older plugin copies and repo-local legacy dashboards reject them, so reopen open panes after updating. Plans, evidence, approvals and review history stay outside the dashboard. It never edits workflow state or remote services.
 
 FLOW.json is a schema-1 dashboard projection written by the workflow coordinator. The executor's canonical ledger and detailed reports remain authoritative for execution gates and resume; discover their runtime contract through the installed `wnz-phase-executor` skill. Required executor evidence stays outside the draft folder in an approved ignored location or external scratch path under that contract. Put supported summaries and artifact pointers in FLOW.json's existing fields, never unsupported canonical gate/dispatch/source-state/role-status fields. Neither FLOW.json nor GSD summaries authorize executor gates; missing canonical artifacts block dependent execution even if the dashboard shows completion or approval.
+
+The formal workflow reserves one literal Beads ID per plan task before review,
+keeps a PENDING schema-2 ledger before any workspace exists, and registers the
+approved graph in that same ledger at step 8. Beads owns task status; guarded
+helper operations retain accepted evidence and timing, then project schema 1.
+Unavailable or inconsistent status preserves the last task snapshot and puts
+`Beads task status is stale; run ledger sync.` first in NEXT. Verified recovery
+clears only that notice. Previous formal flows remain read-only; standalone
+executor lifecycle and optional projection remain supported. See the bundled
+[workflow](setup/WORKFLOW.template.md#beads-planning-and-registration) for binding,
+registration, amendments and cutover.
 
 Direct terminal use:
 

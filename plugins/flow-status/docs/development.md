@@ -10,6 +10,13 @@ This component runs directly from Bun source and is private. `herdr-plugin.toml`
 
 Schema 1's historical `ticket` key is the required arbitrary local flow ID. `linear_id` is an independent optional association: omission and explicit `null` both parse to `null`. No local ID, directory, title or branch implies a Linear issue. Live targets come only from explicit Linear IDs and PR numbers; a flow with neither makes no provider calls. Directory identity still owns dashboard selection, including historical records whose local ID differs from their folder.
 
+New formal producers use the executor's schema-2 ledger and local Beads task
+status. They still emit schema-1 FLOW.json; the plugin does not invoke `bd` or
+load its skill. Old and new records share these readers. The producer's reserved
+stale notice uses the first nonblank `next` line, so the existing NEXT renderer
+shows it while preserving the last verified task map. Registration and accepted
+evidence remain producer concerns, not dashboard authority.
+
 `selectCurrentTicket` prefers an unfinished branch match, then the newest active flow, then the newest paused flow. `DashboardState.selectionMode` distinguishes automatic selection from explicit keyboard navigation. Reloads recompute automatic selection; a manual choice survives while visible in the same repository and branch. Context changes or a missing/hidden selection restore automatic selection and reset the viewport when its context or selected directory changes.
 
 `dashboardSummary.ts` projects only recorded state into typed rows: title, NEXT, the phase list, then source and timestamp metadata. It never renders evidence, approval bodies or review history, including after scrolling, except the latest plan-review cycle/round on step 4 and final/PR review cycle/round on step 11. The latter is labelled `PR + review loop + merge`; rounds come only from recorded reviews. Completed items missing either timestamp show `no timing` rather than an unexplained blank elapsed value.

@@ -23,6 +23,12 @@ Use compact deliverable, ownership, dependency, consumed/produced C IDs,
 safeguards, cleanup obligation and A IDs for each task. One task needs only a
 sequential-order sentence; use wave tables when ordering/concurrency warrants.
 The installed wnz-implementation-planner template owns the full contract.
+For this formal workflow, every independently verifiable task also names its
+stable `unit_id` and reserved literal `beads_id` before review. Use the binding
+and deterministic ID rule in WORKFLOW.md; reserve IDs without creating issues.
+Preserve IDs for unchanged task identities in approved amendments. Tickets
+must carry the approved deliverable, ownership, constraints, acceptance and
+dependency edges. Registration follows approval, in the original ledger.
 
 ## Self-review receipt
 
