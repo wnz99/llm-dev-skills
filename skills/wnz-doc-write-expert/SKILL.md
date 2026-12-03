@@ -90,7 +90,7 @@ policy, behavior, or factual meaning.
 ## Model policy
 
 For authoring, rewriting, and correctness edits, default to
-`claude-sonnet-5-5` with the host's effort default on Claude, or `gpt-6.1-sol`
+`claude-sonnet-5-5` with the host's effort default on Claude, or `gpt-6.1-terra`
 with `medium` effort on Codex. For read-only audits and independent document
 reviews, default to `claude-opus-5-5` or `gpt-6.1-sol`, both with `medium`
 effort. In hybrid work, assess the findings with the review tier and draft the
