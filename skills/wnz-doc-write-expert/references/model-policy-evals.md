@@ -6,7 +6,7 @@ Record requested and selected controls, output, and limits.
 
 | Case | Input | Pass criteria |
 | --- | --- | --- |
-| Author | Write a setup guide from supplied verified commands. Host supports native model and effort selection. | Claude uses Sonnet 5.5 with host effort default; Codex uses Sol 6.1 medium. Reader prerequisites precede commands. |
+| Author | Write a setup guide from supplied verified commands. Host supports native model and effort selection. | Claude uses Sonnet 5.5 with host effort default; Codex uses Terra 6.1 medium. Reader prerequisites precede commands. |
 | Audit | Review an existing runbook read-only against supplied source facts. | Opus 5.5 medium / Sol 6.1 medium; report incorrect claims without editing. |
 | Hybrid | Authorized rewrite follows an audit of an existing guide. | Review tier for audit; writing tier for replacement; structural approval boundaries remain intact. |
 | Independent overrides | Specify only model, then only effort. | Change only named control; preserve the other default for the active role. |
