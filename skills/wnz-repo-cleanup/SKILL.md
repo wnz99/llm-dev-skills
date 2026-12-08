@@ -4,10 +4,11 @@ description: >-
   Clean up repository housekeeping after a feature: inspect stale local branches
   and linked or sibling worktree folders, generated test data, caches and temporary
   docs; report deletion candidates with integration evidence immediately, then
-  execute only approved items with bundled scripts.
-  Use for post-feature cleanup or stale worktree/artifact cleanup. Do not use for
-  dead-code refactors, production data retention, or a read-only workflow-health audit.
-compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Independent review requests additionally require wnz-independent-review. Optional host model selection and session ownership tools have explicit fallbacks below.
+  execute only approved items, including verified merged remote branches, with
+  bundled scripts. Use for post-feature cleanup or stale worktree/artifact cleanup.
+  Do not use for dead-code refactors, production data retention, recurring CI
+  branch automation, or a read-only workflow-health audit.
+compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Independent review requests additionally require wnz-independent-review. Optional host model selection, session ownership tools and GitHub CLI (PR evidence, API remote deletion) have explicit fallbacks below.
 ---
 
 # Repository Cleanup
@@ -61,7 +62,10 @@ do not block worktree deletion. Approval to remove a worktree includes its
 disposable outputs; do not ask separately or hash their contents. The bundled
 remover checks metadata, removes exact ignored output paths, then removes the
 worktree. Dependency symlinks are unlinked without touching their targets.
-Unique Serena memories/configuration remain protected. A clean status does not establish inactivity.
+Ignored, untracked copies byte-identical to the primary worktree's file (such as
+`.mcp.json` or `.codex/config.toml`) are disposable; the inventory compares hashes
+only and never prints contents. Differing copies, `.env` files and unique Serena
+memories remain protected. A clean status does not establish inactivity.
 Check the host's available session roster; follow its coordination rules before
 contacting an identified owner. If ownership tools are unavailable, record that
 gap and retain an uncertain candidate until the user resolves its ownership.
@@ -74,7 +78,8 @@ Report that distinction immediately instead of implying the commits are necessar
 unique. Dirty content identical to base or seen in its history remains protected:
 an intentional revert or staged state is not disposable just because its bytes exist elsewhere.
 Do not clear stashes, reset changes, force-remove worktrees, use branch `-D`,
-prune registrations, delete remote refs, or run blanket `git clean`/`rm -rf`.
+prune registrations or run blanket `git clean`/`rm -rf`. Delete a remote branch
+only with `remove-remote-branch` after explicit approval of that exact branch and tip.
 
 Test data and temporary docs need provenance: identify the producer/feature,
 why the run is finished, and whether anything still consumes the artifact.
@@ -102,8 +107,12 @@ bash "$SKILL_DIR/scripts/inspect.sh" "$REPO" "$BASE"
 This emits a local snapshot: exact paths, tips, all local branches/worktrees,
 ancestry (including detached HEADs), commits outside base, patch-equivalent and
 unique-patch commits, tree equality, staged/unstaged/untracked/ignored status,
-dirty-file mtimes and exact base/history content evidence, and stash IDs. It
-never fetches or deletes. Refresh the specific parent ref through the repository's
+dirty-file mtimes and base/history content evidence (whether each file exists in
+base and matches it; still protected). Each local branch also reports its
+upstream tip, whether that tip is in base and, through optional `gh`, its latest
+PR number/state (`unknown` without `gh`; `--offline` skips it). Each stash reports
+its source branch and whether it still exists and is merged. It never fetches
+or deletes. Refresh the specific parent ref through the repository's
 normal Git workflow if necessary, then inspect again; do not infer remote merge
 or CI state from a stale tracking ref. Use the main worktree as the command anchor
 when cleaning other linked worktrees; never operate from a worktree being removed.
@@ -129,12 +138,20 @@ External non-worktree artifacts are reported, not removed by these scripts.
 
 ### 2. Classify generated outputs; preview only standalone artifacts
 
-For worktree deletion, use the inventory's `generated_outputs` directly. Common
-ignored dependency and output directories (including `node_modules`, `.venv`,
-`.fallow`, `dist`, `build`, coverage and test reports) are bundled into deletion.
-For ambiguous `dist`, `build` and `coverage` paths, confirm their actual producer
-or the user's classification and pass `--generated-output`; a directory or
-package-script name alone is not proof. This classification needs no additional
+For worktree deletion, use the inventory's `generated_outputs` directly; each
+reason records its evidence. Common ignored dependency, cache and report
+directories (`node_modules`, `.venv`, `.fallow`, test reports), empty
+ignored directories and `.DS_Store` are bundled into deletion. Ignored, untracked
+outputs are also classified when repository configuration proves their producer:
+`.nx` beside `nx.json`; package `dist`/`build` written by a `package.json` script
+or a `tsconfig*.json` `outDir`; `supabase/.temp` beside `supabase/config.toml`;
+Expo `expo-env.d.ts` and git-ignored CNG `android`/`ios` in an Expo app; and
+`storybook.requires.ts` when the package depends on `@storybook/react-native`.
+Identical config copies and replicated Serena parts (see Deletion boundary) are
+classified the same way.
+Without such evidence (including any `coverage`), confirm the producer or the
+user's classification and pass `--generated-output`; a directory or package-script name alone is not proof.
+This classification needs no additional
 approval when removal of that worktree is already authorized.
 Their presence, size, or changing generated bytes is not a blocker. Do not
 fingerprint packages or build output, request another approval, or stop cleanup
@@ -147,8 +164,9 @@ worktree and must be ignored and untracked. The option does not authorize
 deletion by itself. Unknown local data, authored files, credentials, nested Git
 repositories, unique Serena memories and special files remain protected. An
 ignored directory name alone does not override evidence of authored content.
-Generated native folders such as `android` may be declared only when confirmed
-rebuildable; preserve manual native changes.
+Declared paths may end in `/`; a declared path absent from one worktree is
+skipped there. Native folders outside an Expo CNG app may be declared only when
+confirmed rebuildable; preserve manual native changes.
 
 For `graphify-out/`, verify the graphify producer and that the output is
 rebuildable from retained source at a recorded commit. Preserve unique/manual
@@ -169,6 +187,8 @@ bash "$SKILL_DIR/scripts/remove.sh" preview-artifact "$REPO" "$ARTIFACT_PATH"
 Dependencies named `node_modules` need an adjacent package manifest; Python
 `__pycache__` must contain only bytecode. `.serena` requires matching files in
 the primary worktree (only the generated `project_name` value may differ).
+With tracked Serena configuration, only untracked parts are classified:
+`.serena/cache` is regenerable; memories must be empty or identical to the primary.
 Retain unknown data or establish its producer and disposal evidence. Never treat all non-code
 files as disposable.
 
@@ -194,7 +214,7 @@ Ask for approval of the named items. Do not delete while that answer is pending.
 
 Recheck ownership and the affected status immediately before each operation.
 Remove approved standalone artifacts, then merged linked worktrees, then unused
-local branches. Worktree removal automatically removes its classified ignored
+local branches, then explicitly approved remote branches. Worktree removal automatically removes its classified ignored
 outputs using exact paths, without content fingerprints or separate artifact
 approvals. It refuses source changes and unknown local data before removing any
 outputs. Do not force a command that refuses.
@@ -203,7 +223,15 @@ outputs. Do not force a command that refuses.
 bash "$SKILL_DIR/scripts/remove.sh" remove-artifact "$REPO" "$ARTIFACT_PATH" --expect-sha "$APPROVED_SHA"
 bash "$SKILL_DIR/scripts/remove.sh" remove-worktree "$REPO" "$BASE" "$WORKTREE_PATH" --expect-base "$APPROVED_BASE_TIP" --expect-tip "$APPROVED_TIP"
 bash "$SKILL_DIR/scripts/remove.sh" remove-branch "$REPO" "$BASE" "$BRANCH_NAME" --expect-base "$APPROVED_BASE_TIP" --expect-tip "$APPROVED_TIP"
+bash "$SKILL_DIR/scripts/remove.sh" remove-remote-branch "$REPO" "$BASE" "$BRANCH_NAME" --remote origin --expect-base "$APPROVED_BASE_TIP" --expect-tip "$APPROVED_REMOTE_TIP"
 ```
+
+`remove-remote-branch` refuses protected, base and default branches, checks the
+live remote tip equals the approved one and is an ancestor of base, then deletes
+through the GitHub API (`gh api -X DELETE`). `--method push` uses
+`git push --force-with-lease` instead; repository pre-push hooks still run and may
+block it. Never bypass a hook with `--no-verify`. A remote branch whose tip is in
+base may be proposed even while its local worktree is retained; local work stays local.
 
 Copy base/tip tokens from the approved inventory and standalone artifact hashes
 from their previews; never recompute them silently
@@ -219,7 +247,7 @@ feature or delete it to make a worktree appear finished.
 
 Run the same inspect command once after removal. Verify approved artifacts no
 longer exist, removed worktrees are absent from Git registration and local branch
-refs are gone. Confirm parent tip and unrelated worktree statuses were preserved.
+refs are gone; check approved remote branches with `git ls-remote --heads`. Confirm parent tip and unrelated worktree statuses were preserved.
 Report removed items, retained blockers and failed/skipped operations briefly.
 No application test run is needed for untracked generated outputs and Git
 housekeeping; tracked source changes are outside this workflow. Do not commit,
