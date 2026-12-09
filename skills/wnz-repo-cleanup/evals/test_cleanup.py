@@ -459,16 +459,14 @@ class CleanupTests(unittest.TestCase):
     def test_outputs_with_provable_producers_are_classified(self):
         expo = '{"dependencies":{"expo":"1"},"devDependencies":{"@storybook/react-native":"1"}}'
         self.commit_files({
-            ".gitignore": ".nx/\ndist/\nbuild/\n.temp/\nexpo-env.d.ts\n/apps/mobile/android/\n"
-                          "/apps/mobile/ios/\nstorybook.requires.ts\n",
+            ".gitignore": ".nx/\ndist/\nbuild/\n.temp/\nexpo-env.d.ts\nstorybook.requires.ts\n",
             "nx.json": "{}", "supabase/config.toml": "project_id = 'x'\n",
             "packages/cli/package.json": '{"scripts":{"build":"esbuild src --outdir dist"}}',
             "packages/lib/package.json": "{}",
             "packages/lib/tsconfig.build.json": '{"compilerOptions":{"outDir":"./build"}}',
             "apps/mobile/package.json": expo, "apps/mobile/app.json": "{}"})
         worktree = self.tree()
-        outputs = [".nx", "packages/cli/dist", "packages/lib/build", "supabase/.temp",
-                   "apps/mobile/android", "apps/mobile/ios"]
+        outputs = [".nx", "packages/cli/dist", "packages/lib/build", "supabase/.temp"]
         for name in outputs:
             (worktree / name).mkdir(parents=True)
             (worktree / name / "generated.bin").write_bytes(b"generated")
@@ -484,6 +482,31 @@ class CleanupTests(unittest.TestCase):
         self.assertIn("script 'build'", reasons["packages/cli/dist"])
         self.assertIn("tsconfig.build.json", reasons["packages/lib/build"])
         self.remove_tree(worktree)
+        self.assertFalse(worktree.exists())
+
+    def test_expo_native_folders_require_explicit_rebuildability(self):
+        self.commit_files({".gitignore": "android/\nios/\n",
+                           "app/package.json": '{"dependencies":{"expo":"1"}}',
+                           "app/app.json": "{}"})
+        worktree = self.tree()
+        native_files = ["app/android/MainActivity.java", "app/ios/AppDelegate.swift"]
+        for name in native_files:
+            path = worktree / name
+            path.parent.mkdir(parents=True)
+            path.write_text("manual native change\n")
+        tree = self.scan_tree(worktree)
+        self.assertEqual(tree["decision"], "KEEP")
+        self.assertEqual(tree["generated_outputs"], [])
+        self.remove_tree(worktree, okay=False)
+        for name in native_files:
+            self.assertEqual((worktree / name).read_text(), "manual native change\n")
+        # A separate fixture state represents outputs whose rebuildability is known.
+        for name in native_files:
+            (worktree / name).write_text("reproducible output\n")
+        declared = ["--generated-output", "app/android/", "--generated-output", "app/ios"]
+        self.assertEqual(self.scan_tree(worktree, *declared)["decision"], "DELETE_CANDIDATE")
+        self.command("remove-worktree", "main", worktree, "--expect-base", self.base,
+                     "--expect-tip", self.base, *declared)
         self.assertFalse(worktree.exists())
 
     def test_name_only_outputs_without_producer_stay_protected(self):
@@ -642,25 +665,54 @@ class CleanupTests(unittest.TestCase):
         ahead = self.git("rev-parse", "HEAD").stdout.strip()
         self.git("checkout", "main")
         self.git("push", "origin", "done", "ahead")
-        self.remove_remote("main", self.base, "--method", "push", okay=False)
-        self.remove_remote("ahead", ahead, "--method", "push", okay=False)
-        self.remove_remote("done", ahead, "--method", "push", okay=False)
+        self.remove_remote("main", self.base, okay=False)
+        self.remove_remote("ahead", ahead, okay=False)
+        self.remove_remote("done", ahead, okay=False)
         self.assertIn("refs/heads/done", self.remote_heads(remote))
-        self.remove_remote("done", self.base, "--method", "push")
+        self.remove_remote("done", self.base)
         self.assertNotIn("refs/heads/done", self.remote_heads(remote))
         self.assertIn("refs/heads/ahead", self.remote_heads(remote))
         self.assertIn("refs/heads/main", self.remote_heads(remote))
 
-    def test_remove_remote_branch_api_path_uses_github_ref_delete(self):
-        self.remote()
-        self.git("branch", "done")
-        self.git("push", "origin", "done")
+    def test_remove_remote_branch_checks_live_default_and_refuses_unknown_default(self):
+        remote = self.remote()
+        self.git("remote", "set-head", "origin", "main")
+        self.git("config", "receive.denyDeleteCurrent", "ignore", repo=remote)
+        self.git("push", "origin", "HEAD:refs/heads/production")
+        self.git("symbolic-ref", "HEAD", "refs/heads/production", repo=remote)
+        result = self.remove_remote("production", self.base, okay=False)
+        self.assertIn("default remote branch", result.stderr)
+        self.assertIn("refs/heads/production", self.remote_heads(remote))
+        self.git("symbolic-ref", "HEAD", "refs/heads/missing", repo=remote)
+        result = self.remove_remote("production", self.base, okay=False)
+        self.assertIn("Cannot establish the live remote default branch", result.stderr)
+        self.assertIn("refs/heads/production", self.remote_heads(remote))
+
+    def test_remove_remote_branch_refuses_unverified_destinations_and_api(self):
+        remote = self.remote()
+        self.git("push", "origin", "HEAD:refs/heads/done")
         self.gh_response.write_text("")
-        self.remove_remote("done", self.base, "--github-repo", "owner/name")
-        self.assertIn("api -X DELETE repos/owner/name/git/refs/heads/done",
-                      self.gh_log.read_text())
-        self.gh_response.unlink()
         self.remove_remote("done", self.base, "--github-repo", "owner/name", okay=False)
+        self.remove_remote("done", self.base, "--method", "api", okay=False)
+        self.assertFalse(self.gh_log.exists())
+        self.git("remote", "set-url", "--push", "origin", str(self.home / "other.git"))
+        result = self.remove_remote("done", self.base, okay=False)
+        self.assertIn("same fetch and push URL", result.stderr)
+        self.assertIn("refs/heads/done", self.remote_heads(remote))
+
+    def test_remove_remote_branch_retains_tip_advanced_during_push(self):
+        remote = self.remote()
+        self.git("push", "origin", "HEAD:refs/heads/done")
+        self.commit_files({"advanced.txt": "new work\n"})
+        self.git("push", "origin", "HEAD:refs/heads/other")
+        hook = self.repo / ".git/hooks/pre-push"
+        hook.write_text('#!/bin/sh\ngit -C "$2" update-ref refs/heads/done refs/heads/other\n')
+        hook.chmod(0o755)
+        result = self.remove_remote("done", self.git("rev-parse", "HEAD^").stdout.strip(),
+                                    okay=False)
+        self.assertRegex(result.stderr, "incorrect old value provided|cannot lock ref")
+        self.assertEqual(self.git("rev-parse", "refs/heads/done", repo=remote).stdout.strip(),
+                         self.base)
 
     def test_dirty_untracked_file_reports_base_presence_but_stays_protected(self):
         worktree = self.tree()

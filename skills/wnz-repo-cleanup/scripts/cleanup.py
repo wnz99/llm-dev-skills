@@ -243,9 +243,6 @@ def producer_reason(repo, relative):
             evidence = found and f"build output; producer evidence: {found}"
         elif name == ".temp" and parent.name == "supabase" and (parent / "config.toml").is_file():
             evidence = "Supabase CLI state; producer evidence: supabase/config.toml"
-        elif name in {"android", "ios"} and expo_app(parent):
-            evidence = (f"Expo CNG native project (ignored, untracked); "
-                        f"producer evidence: {expo_app(parent)}")
     elif path.is_file():
         if name == "expo-env.d.ts" and expo_app(parent):
             evidence = f"Expo type stub; producer evidence: {expo_app(parent)}"
@@ -576,46 +573,33 @@ def remove_branch(repo, args):
     return git(repo, "branch", "-d", "--", name).stdout.strip()
 
 
-def github_slug(repo, remote):
-    url = git(repo, "remote", "get-url", "--", remote).stdout.strip()
-    match = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", url)
-    if not match:
-        raise ValueError("Remote is not a GitHub repository; use --method push")
-    return f"{match[1]}/{match[2]}"
-
-
 def remove_remote_branch(repo, args):
     """Approval-gated remote deletion; verifies the live remote tip first."""
     base_tip = check_base(repo, args.base, args.expect_base)
     name, remote = args.target, args.remote
+    ref = f"refs/heads/{name}"
+    git(repo, "check-ref-format", ref)
     base_ref = git(repo, "rev-parse", "--symbolic-full-name", args.base).stdout.strip()
-    default = git(repo, "symbolic-ref", "--quiet", f"refs/remotes/{remote}/HEAD", check=False)
-    if (protected_branch(name, base_ref) or base_ref == f"refs/remotes/{remote}/{name}"
-            or default.stdout.strip() == f"refs/remotes/{remote}/{name}"):
+    if protected_branch(name, base_ref) or base_ref == f"refs/remotes/{remote}/{name}":
         raise ValueError("Protected/integration/default remote branch")
-    live = git(repo, "ls-remote", "--heads", "--", remote, f"refs/heads/{name}").stdout.split()
-    if not live or live[0] != args.expect_tip:
+    fetch_urls = git(repo, "remote", "get-url", "--all", "--", remote).stdout.splitlines()
+    push_urls = git(repo, "remote", "get-url", "--push", "--all", "--", remote).stdout.splitlines()
+    if len(fetch_urls) != 1 or fetch_urls != push_urls:
+        raise ValueError("Remote must have exactly one destination with the same fetch and push URL")
+    advertised = git(repo, "ls-remote", "--symref", "--", remote, "HEAD", ref).stdout
+    default_ref = re.search(r"^ref: (refs/heads/[^\t\n]+)\tHEAD$", advertised, re.MULTILINE)
+    if default_ref is None:
+        raise ValueError("Cannot establish the live remote default branch")
+    if default_ref[1] == ref:
+        raise ValueError("Protected/integration/default remote branch")
+    if f"{args.expect_tip}\t{ref}" not in advertised.splitlines():
         raise ValueError("Remote branch is missing or changed; inspect and propose again")
     if git(repo, "cat-file", "-e", f"{args.expect_tip}^{{commit}}", check=False).returncode:
         raise ValueError("Remote tip is not available locally; fetch and inspect again")
     if not merged(repo, args.expect_tip, base_tip):
         raise ValueError("Remote tip is not an ancestor of the verified base")
-    if args.method == "api":
-        # The API avoids local pre-push hooks; never bypass hooks with --no-verify.
-        slug = args.github_repo or github_slug(repo, remote)
-        try:
-            result = subprocess.run(
-                ["gh", "api", "-X", "DELETE", f"repos/{slug}/git/refs/heads/{name}"],
-                cwd=repo, capture_output=True, text=True, timeout=60)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise ValueError(f"gh unavailable ({type(error).__name__}); retry with --method push")
-        if result.returncode:
-            raise ValueError("GitHub API deletion failed; check gh authentication and permissions")
-    else:
-        # Lease makes deletion conditional on the approved tip. Hooks still run.
-        git(repo, "push", f"--force-with-lease=refs/heads/{name}:{args.expect_tip}",
-            "--", remote, f":refs/heads/{name}")
-    git(repo, "update-ref", "-d", f"refs/remotes/{remote}/{name}", args.expect_tip, check=False)
+    git(repo, "push", "--no-follow-tags", "--recurse-submodules=no",
+        f"--force-with-lease={ref}:{args.expect_tip}", "--", remote, f":{ref}")
     return f"Removed remote branch {remote}/{name} at {args.expect_tip}"
 
 
@@ -721,8 +705,6 @@ def main():
             delete.add_argument("--generated-output", action="append", default=[])
         if name == "remote-branch":
             delete.add_argument("--remote", default="origin")
-            delete.add_argument("--method", choices=("api", "push"), default="api")
-            delete.add_argument("--github-repo", help="owner/name; default: parsed from remote")
     for name in ("preview-artifact", "remove-artifact"):
         item = commands.add_parser(name)
         item.add_argument("repo")

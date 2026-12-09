@@ -1,6 +1,19 @@
 # Validation record
 
-## Automatic checks from a real cleanup run — 2026-12-08
+## Deletion safeguard regressions — 2026-12-09
+
+- The cleanup suite passed 41 tests. It checks that an ignored Expo native
+  folder with manual edits blocks removal until its rebuildability is explicitly
+  declared. It also checks stale and unknown remote defaults, a different push
+  destination, and removal of the GitHub API and repository override.
+- A disposable bare Git remote advanced the target during the pre-push hook.
+  The push failed and the new tip remained on the remote. All remote deletion
+  tests used disposable repositories.
+- The repository suite passed 78 tests. Frontmatter, package links, Markdown
+  fences, eval JSON, Python 3.9 grammar and both shell entry points passed their
+  checks.
+
+## Initial automation validation, before the deletion safeguards — 2026-12-08
 
 A real cleanup required the coordinator to verify several items by hand. The
 inventory now does these checks itself:

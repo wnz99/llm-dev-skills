@@ -8,7 +8,7 @@ description: >-
   bundled scripts. Use for post-feature cleanup or stale worktree/artifact cleanup.
   Do not use for dead-code refactors, production data retention, recurring CI
   branch automation, or a read-only workflow-health audit.
-compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Independent review requests additionally require wnz-independent-review. Optional host model selection, session ownership tools and GitHub CLI (PR evidence, API remote deletion) have explicit fallbacks below.
+compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Independent review requests additionally require wnz-independent-review. Optional host model selection, session ownership tools and GitHub CLI (PR evidence) have explicit fallbacks below.
 ---
 
 # Repository Cleanup
@@ -145,7 +145,7 @@ ignored directories and `.DS_Store` are bundled into deletion. Ignored, untracke
 outputs are also classified when repository configuration proves their producer:
 `.nx` beside `nx.json`; package `dist`/`build` written by a `package.json` script
 or a `tsconfig*.json` `outDir`; `supabase/.temp` beside `supabase/config.toml`;
-Expo `expo-env.d.ts` and git-ignored CNG `android`/`ios` in an Expo app; and
+Expo `expo-env.d.ts` in an Expo app; and
 `storybook.requires.ts` when the package depends on `@storybook/react-native`.
 Identical config copies and replicated Serena parts (see Deletion boundary) are
 classified the same way.
@@ -165,8 +165,9 @@ deletion by itself. Unknown local data, authored files, credentials, nested Git
 repositories, unique Serena memories and special files remain protected. An
 ignored directory name alone does not override evidence of authored content.
 Declared paths may end in `/`; a declared path absent from one worktree is
-skipped there. Native folders outside an Expo CNG app may be declared only when
-confirmed rebuildable; preserve manual native changes.
+skipped there. For ignored `android` and `ios` folders, including in Expo apps,
+confirm each folder is rebuildable and verify that any manual changes are
+preserved before declaring its exact path.
 
 For `graphify-out/`, verify the graphify producer and that the output is
 rebuildable from retained source at a recorded commit. Preserve unique/manual
@@ -226,20 +227,21 @@ bash "$SKILL_DIR/scripts/remove.sh" remove-branch "$REPO" "$BASE" "$BRANCH_NAME"
 bash "$SKILL_DIR/scripts/remove.sh" remove-remote-branch "$REPO" "$BASE" "$BRANCH_NAME" --remote origin --expect-base "$APPROVED_BASE_TIP" --expect-tip "$APPROVED_REMOTE_TIP"
 ```
 
-`remove-remote-branch` refuses protected, base and default branches, checks the
-live remote tip equals the approved one and is an ancestor of base, then deletes
-through the GitHub API (`gh api -X DELETE`). `--method push` uses
-`git push --force-with-lease` instead; repository pre-push hooks still run and may
-block it. Never bypass a hook with `--no-verify`. A remote branch whose tip is in
-base may be proposed even while its local worktree is retained; local work stays local.
+`remove-remote-branch` requires a single URL shared by fetch and push. It
+checks the live default branch and refuses deletion if that branch cannot be
+determined or the target is protected, is the base, or is the default.
+The branch tip must match the approved tip and be an ancestor of the base.
+An explicit Git push lease keeps deletion conditional on that exact tip.
+Pre-push hooks still run and may block deletion. Never bypass a hook with
+`--no-verify`. A remote branch whose tip is in base may be proposed even while
+its local worktree is retained.
 
 Copy base/tip tokens from the approved inventory and standalone artifact hashes
 from their previews; never recompute them silently
-to bypass changed-state refusals. These are local operations; base/tip/content
-checks reduce stale-plan mistakes but are not a transaction against arbitrary
-concurrent writers. Active work must be coordinated before deletion, and any
-source or tip change invalidates the affected approval; regenerated disposable
-output bytes do not. Git's own safe removal checks
+to bypass changed-state refusals. Local base, tip and content checks reduce
+stale-plan mistakes. Coordinate active work before deletion. A source or tip
+change invalidates the affected approval. Regenerated disposable outputs can
+change under the same approval. Git's own safe removal checks
 remain enabled. A shared stash is preserved; do not assume it belongs to this
 feature or delete it to make a worktree appear finished.
 
