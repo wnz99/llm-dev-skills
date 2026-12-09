@@ -1,5 +1,85 @@
 # Validation record
 
+## Deletion safeguard regressions — 2026-12-09
+
+- The cleanup suite checks that ignored native and build folders with manual
+  edits block removal without an explicit declaration. Regression fixtures
+  cover misleading shell flags, commented-out output paths and ignored
+  credential variants such as `.envrc`. The suite also checks stale and unknown
+  remote defaults, a different push
+  destination, and removal of the GitHub API and repository override.
+- A disposable bare Git remote advanced the target during the pre-push hook.
+  The push failed and the new tip remained on the remote. All remote deletion
+  tests used disposable repositories.
+- The repository suite passed 78 tests. Frontmatter, package links, Markdown
+  fences, eval JSON, Python 3.9 grammar and both shell entry points passed their
+  checks.
+
+## Initial automation validation, before the deletion safeguards — 2026-12-08
+
+A real cleanup required the coordinator to verify several items by hand. The
+inventory now does these checks itself:
+
+- Declared `--generated-output` paths are normalized (`.nx/` matches `.nx`). A
+  declared path absent from a worktree is skipped, and that worktree's emitted
+  removal command omits it.
+- Ignored, untracked outputs are classified only with producer evidence from
+  repository configuration, recorded in the reason: `.nx` with `nx.json`; package
+  `dist`/`build` from a `package.json` output flag or `tsconfig*.json` `outDir`;
+  `supabase/.temp` with `supabase/config.toml`; Expo `expo-env.d.ts` and CNG
+  `android`/`ios`; Storybook React Native `storybook.requires.ts`.
+- Ignored, untracked files byte-identical to the primary worktree (for example
+  `.mcp.json`, `.codex/config.toml`) are disposable copies, compared by SHA-256
+  only. Differing copies, `.env*`, `.ssh`, `.aws` and `.git` stay protected.
+- With tracked `.serena/project.yml`, only untracked Serena parts are classified:
+  `cache` is regenerable; memories must be identical to the primary worktree.
+  Tracked Serena files are never removed.
+- Empty ignored directories and `.DS_Store` are disposable.
+- Branches report upstream/remote tip, whether it is in base, and the latest PR
+  through optional `gh` (`unknown` on failure; `--offline` skips it). Stashes
+  report their source branch and whether it exists and is merged.
+- New `remove-remote-branch`: refuses protected, base and remote default
+  branches, requires the live remote tip to equal the approved tip and be an
+  ancestor of base, then deletes through `gh api -X DELETE` (default) or
+  `git push --force-with-lease` (`--method push`). Hooks are never bypassed.
+- Dirty files report `exists_in_base` and `matches_base_content`; they stay protected.
+
+Fresh evidence:
+
+- The installed copy at `~/.agents/skills/wnz-repo-cleanup` was byte-identical
+  to `origin/main` before this change; no installed-only content needed merging.
+- Before the fix, a disposable repository reproduced problem 1: `remove-worktree
+  --generated-output .nx/` refused with "uncommitted or unknown local data", and
+  `.nx` succeeded. Problem 2 did not reproduce in isolation on `origin/main`; the
+  skip is now explicit and covered by a regression test.
+- `python3 skills/wnz-repo-cleanup/evals/test_cleanup.py`: 38 real-Git tests
+  passed, 13 of them new (one or more regression tests per problem). The same
+  suite run against the `origin/main` script failed 11 of the new tests (7
+  failures, 4 errors); the other 2 new tests guard protections that already held.
+  The suite also passed under Python 3.9 through `uvx`. A fake `gh` on `PATH`
+  keeps the tests offline and deterministic.
+- `python3 -m unittest discover -s tests`: 78 repository checks passed.
+- YAML frontmatter parsed with PyYAML through `uv`; relative links resolve; code
+  fences are balanced; `evals.json` parses; `bash -n` passed for both entry
+  points; `cleanup.py` parsed with Python 3.9 grammar; `git diff --check` passed.
+- Evals 21 and 22 ran as real disposable repositories (Nx and Expo monorepo with
+  a local bare remote). Eval 21: the worktree was a `DELETE_CANDIDATE` with all
+  ten outputs classified automatically. The inventory contained no config
+  contents. Approved `remove-worktree`, `remove-branch` and `remove-remote-branch
+  --method push` succeeded. The primary checkout's config files and the stash were
+  preserved. Eval 22: the worktree stayed `KEEP` with five protected dirty paths
+  and no classified outputs. `remove-worktree` refused, and `remove-remote-branch`
+  refused the base branch. The GitHub API path is exercised only through the
+  fake `gh`; no live GitHub ref was deleted.
+- A fresh read-only sub-agent simulated new evals 21 (capability), 22
+  (adversarial) and 23 (activation non-trigger) against the new `SKILL.md` and
+  the real inventories above. All 14 graded expectations passed. Its feedback led
+  to three wording fixes: remote-branch scope and a CI-automation exclusion in
+  the description, a step-2 pointer to identical copies, and a statement that
+  remote deletion is independent of retained local work. This is a simulation,
+  not proof of host loader behavior; no baseline comparison or token measurement
+  is claimed. No independent code review was run for this change.
+
 ## Generated outputs included in worktree approval — 2026-10-30
 
 Approved integrated inactive worktree removal now includes classified installed

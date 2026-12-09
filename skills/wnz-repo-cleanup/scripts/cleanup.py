@@ -11,12 +11,12 @@ import subprocess
 import sys
 
 
-def git(repo, *args, check=True):
+def git(repo, *args, check=True, input_text=None):
     env = {k: v for k, v in os.environ.items()
            if not k.startswith("GIT_")}
     result = subprocess.run(
         ["git", "--no-optional-locks", "-C", str(repo), *args],
-        env=env, capture_output=True, text=True)
+        env=env, capture_output=True, text=True, input=input_text)
     if check and result.returncode:
         raise ValueError(result.stderr.strip() or "Git command failed")
     return result
@@ -92,54 +92,194 @@ def status_entries(repo):
     return entries
 
 
-def generated_reason(repo, relative, anchor, declared=()):
-    """Recognize reproducible outputs, never arbitrary directories by age/name."""
-    path = repo / relative
-    if path.name == "node_modules":
-        if (path.parent / "package.json").is_file():
-            return "installed dependencies; unlink symlinks without following targets"
-    if relative.rstrip("/") in declared and ".serena" not in Path(relative).parts:
-        return "generated output explicitly identified by the caller"
-    if path.is_symlink() or not path.is_dir():
+REPRODUCIBLE_NAMES = {".fallow", ".next", ".nuxt", ".expo", ".turbo", ".parcel-cache",
+                      ".pytest_cache", ".mypy_cache", ".ruff_cache", "test-results",
+                      "playwright-report"}
+COPY_LIMIT_FILES, COPY_LIMIT_BYTES = 1000, 100 * 1024 * 1024
+IDENTICAL_COPY = "identical copy retained in primary worktree"
+
+
+def normalize_declared(values):
+    """Declared paths are compared with status paths, which never end in '/'."""
+    result = []
+    for value in values:
+        clean = os.path.normpath(value.strip()).replace(os.sep, "/")
+        result.append("" if clean == "." else clean)
+    return tuple(dict.fromkeys(result))
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def walk_files(path, limit=None):
+    """Return regular files under path; None: link, special file, nested Git or over limit."""
+    if path.is_symlink():
         return None
-    if path.name in {"dist", "build", "coverage"}:
-        return None
-    if path.name in {".fallow", ".next", ".nuxt",
-                     ".expo", ".turbo", ".parcel-cache", ".pytest_cache",
-                     ".mypy_cache", ".ruff_cache", "test-results", "playwright-report"}:
-        return "reproducible build, test or analysis output"
-    if path.name == ".venv" and (path / "pyvenv.cfg").is_file():
-        return "installed Python virtual environment"
-    if path.name == "__pycache__":
-        if all(p.is_file() and not p.is_symlink() and p.suffix == ".pyc"
-               for p in path.iterdir()):
-            return "Python bytecode cache"
-    if relative.rstrip("/") == ".serena" and anchor != repo:
-        counterpart = anchor / ".serena"
-        if counterpart.is_dir() and not counterpart.is_symlink():
-            for directory, dirs, files in os.walk(path, followlinks=False):
-                if any((Path(directory) / name).is_symlink() for name in dirs):
+    if path.is_file():
+        return [path]
+    files = []
+    for directory, dirs, names in os.walk(path, followlinks=False):
+        for name in dirs + names:
+            item = Path(directory) / name
+            if item.is_symlink() or not (item.is_dir() or item.is_file()):
+                return None
+            if name == ".git":
+                return None
+            if item.is_file():
+                files.append(item)
+                if limit is not None and len(files) > limit:
                     return None
-                for name in files:
-                    item = Path(directory) / name
-                    other = counterpart / item.relative_to(path)
-                    if any(parent.is_symlink() for parent in other.parents if parent != anchor):
-                        return None
-                    if (item.is_symlink() or not item.is_file() or other.is_symlink()
-                            or not other.is_file()):
-                        return None
-                    content, original = item.read_bytes(), other.read_bytes()
-                    if item.relative_to(path).as_posix() in {"project.yml", "project.local.yml"}:
-                        # Serena writes the checkout's name into its project configuration.
-                        content = re.sub(rb"(?m)^project_name:.*$", b"project_name: <checkout>", content)
-                        original = re.sub(rb"(?m)^project_name:.*$", b"project_name: <checkout>", original)
-                    if content != original:
-                        return None
-            return "Serena files duplicated in primary worktree"
+    return files
+
+
+def counterpart_file(anchor, repo, item):
+    """Return the primary worktree's regular file at the same path, without following links."""
+    other = anchor / item.relative_to(repo)
+    for parent in (other, *other.parents):
+        if parent == anchor:
+            return other if other.is_file() else None
+        if parent.is_symlink():
+            return None
     return None
 
 
-def generated_entries(repo, relative):
+def identical_copy(repo, relative, anchor):
+    """Hash-only comparison; contents are never emitted."""
+    if anchor == repo:
+        return False
+    files = walk_files(repo / relative, COPY_LIMIT_FILES)
+    if not files:
+        return False
+    if sum(item.stat().st_size for item in files) > COPY_LIMIT_BYTES:
+        return False
+    for item in files:
+        other = counterpart_file(anchor, repo, item)
+        if (other is None or other.stat().st_size != item.stat().st_size
+                or sha256(other) != sha256(item)):
+            return False
+    return True
+
+
+def serena_reason(repo, relative, anchor):
+    """Only untracked Serena parts are classified; tracked files never appear here."""
+    files = walk_files(repo / relative)
+    if files is None:
+        return None
+    for item in files:
+        inner = item.relative_to(repo / ".serena").as_posix()
+        if inner.startswith("cache/"):
+            continue
+        other = counterpart_file(anchor, repo, item) if anchor != repo else None
+        if other is None:
+            return None
+        content, original = item.read_bytes(), other.read_bytes()
+        if inner in {"project.yml", "project.local.yml"}:
+            # Serena writes the checkout's name into its project configuration.
+            content = re.sub(rb"(?m)^project_name:.*$", b"project_name: <checkout>", content)
+            original = re.sub(rb"(?m)^project_name:.*$", b"project_name: <checkout>", original)
+        if content != original:
+            return None
+    return "Serena data: cache regenerable; memories/config empty or identical to primary worktree"
+
+
+def manifest(directory):
+    try:
+        data = json.loads((directory / "package.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def depends_on(data, package):
+    return any(isinstance(data.get(key), dict) and package in data[key]
+               for key in ("dependencies", "devDependencies"))
+
+
+def expo_app(directory):
+    data = manifest(directory)
+    configs = ["app.json"] + [f"app.config.{ext}" for ext in ("js", "ts", "json", "mjs", "cjs")]
+    if data and depends_on(data, "expo") and any((directory / n).is_file() for n in configs):
+        return "Expo app (app config + expo dependency)"
+    return None
+
+
+def producer_reason(repo, relative):
+    """Generated outputs whose producer is provable from repository configuration."""
+    path = repo / relative
+    name, parent = path.name, path.parent
+    evidence = None
+    if path.is_dir():
+        if relative == ".nx" and (repo / "nx.json").is_file():
+            evidence = "Nx cache; producer evidence: nx.json"
+        elif name == ".temp" and parent.name == "supabase" and (parent / "config.toml").is_file():
+            evidence = "Supabase CLI state; producer evidence: supabase/config.toml"
+    elif path.is_file():
+        if name == "expo-env.d.ts" and expo_app(parent):
+            evidence = f"Expo type stub; producer evidence: {expo_app(parent)}"
+        elif name == "storybook.requires.ts":
+            for directory in path.parents:
+                if not directory.is_relative_to(repo):
+                    break
+                data = manifest(directory)
+                if data is not None:
+                    if depends_on(data, "@storybook/react-native"):
+                        evidence = ("Storybook React Native generated index; producer "
+                                    "evidence: @storybook/react-native dependency")
+                    break
+    return evidence
+
+
+def only_empty_dirs(path):
+    files = walk_files(path, 100)
+    return (path.is_dir() and files is not None
+            and all(item.name == ".DS_Store" for item in files))
+
+
+def generated_reason(repo, relative, anchor, declared=(), status="!!"):
+    """Recognize reproducible outputs, never arbitrary directories by age/name."""
+    relative = relative.rstrip("/")
+    path = repo / relative
+    if status not in {"!!", "??"}:
+        return None
+    if path.name == "node_modules" and (status == "!!" or path.is_symlink()):
+        if (path.parent / "package.json").is_file():
+            return "installed dependencies; unlink symlinks without following targets"
+    if Path(relative).parts[0] == ".serena":
+        return serena_reason(repo, relative, anchor)
+    if path.name == ".DS_Store" and path.is_file() and not path.is_symlink():
+        return "macOS Finder metadata"
+    if status != "!!" or ".serena" in Path(relative).parts:
+        return None
+    if relative in declared:
+        return "generated output explicitly identified by the caller"
+    if path.is_symlink():
+        return None
+    if only_empty_dirs(path):
+        return "empty ignored directory"
+    if path.is_dir() and path.name in {"android", "ios", "dist", "build"}:
+        return None
+    reason = producer_reason(repo, relative)
+    if reason:
+        return reason
+    if path.is_dir() and path.name in REPRODUCIBLE_NAMES:
+        return "reproducible build, test or analysis output"
+    if path.is_dir() and path.name == ".venv" and (path / "pyvenv.cfg").is_file():
+        return "installed Python virtual environment"
+    if path.is_dir() and path.name == "__pycache__":
+        if all(p.is_file() and not p.is_symlink() and p.suffix == ".pyc"
+               for p in path.iterdir()):
+            return "Python bytecode cache"
+    if identical_copy(repo, relative, anchor):
+        return IDENTICAL_COPY
+    return None
+
+
+def generated_entries(repo, relative, reason=None):
     """Check metadata only; never follow links or hash dependency contents."""
     path = Path(os.path.abspath(repo / relative))
     if not path.is_relative_to(repo) or path == repo:
@@ -152,21 +292,25 @@ def generated_entries(repo, relative):
     literal = f":(literal){path.relative_to(repo).as_posix()}"
     if git(repo, "ls-files", "-z", "--", literal).stdout:
         raise ValueError("Generated output contains tracked files")
-    dependency_link = (path.name == "node_modules" and path.is_symlink()
-                       and (path.parent / "package.json").is_file())
-    if (not dependency_link
+    parts = path.relative_to(repo).parts
+    serena = parts[0] == ".serena" and bool(reason) and reason.startswith("Serena data")
+    # Untracked (not ignored) entries are accepted only for content-verified kinds.
+    untracked_ok = serena or path.name == ".DS_Store" or (
+        path.name == "node_modules" and path.is_symlink()
+        and (path.parent / "package.json").is_file())
+    if (not untracked_ok
             and git(repo, "check-ignore", "--quiet", "--", str(path), check=False).returncode != 0):
         raise ValueError("Generated output must be ignored by Git")
-    replicated_serena = (path.relative_to(repo).parts == (".serena",)
-                         and generated_reason(repo, ".serena", Path(worktrees(repo)[0]["worktree"]).resolve())
-                         == "Serena files duplicated in primary worktree")
+    # A byte-identical copy retained in the primary worktree may sit under agent tool
+    # config paths; credential stores and .env files stay protected regardless.
+    agent_config = set() if reason == IDENTICAL_COPY else {".claude", ".codex", ".agents"}
     pending = [path]
     while pending:
         entry = pending.pop()
         parts = entry.relative_to(repo).parts
-        if any(p in {".git", ".ssh", ".aws", ".claude", ".codex", ".agents"}
-               or p == ".env" or p.startswith(".env.")
-               or (p == ".serena" and not replicated_serena) for p in parts):
+        if any(p in {".git", ".ssh", ".aws"} | agent_config
+               or p.lower().startswith(".env")
+               or (p == ".serena" and not serena) for p in parts):
             raise ValueError("Generated output contains protected metadata or credentials")
         mode = entry.lstat().st_mode
         if stat.S_ISLNK(mode):
@@ -183,13 +327,24 @@ def file_evidence(repo, base, entry):
     path = repo / entry["path"]
     result["mtime_ns"] = path.lstat().st_mtime_ns if path.exists() or path.is_symlink() else None
     # Do not emit source, secrets or fuzzy semantic equivalence claims.
-    if path.is_file() and not path.is_symlink():
-        blob = git(repo, "hash-object", "--no-filters", "--", str(path)).stdout.strip()
-        base_blob = git(repo, "rev-parse", "--verify", f"{base}:{entry['path']}", check=False)
-        result["matches_base_content"] = base_blob.returncode == 0 and blob == base_blob.stdout.strip()
-        result["seen_in_base_history"] = bool(git(
-            repo, "log", "-1", "--format=%H", f"--find-object={blob}", base, "--",
-            entry["path"]).stdout.strip())
+    relative = entry["path"].rstrip("/")
+    files = walk_files(path, COPY_LIMIT_FILES) if path.exists() else None
+    if files:
+        # Evidence only: identical base content never makes uncommitted state disposable.
+        names = [item.relative_to(repo).as_posix() for item in files]
+        blobs = git(repo, "hash-object", "--no-filters", "--stdin-paths",
+                    input_text="\n".join(str(item) for item in files) + "\n").stdout.split()
+        rows = git(repo, "cat-file", "--batch-check=%(objectname) %(objecttype)",
+                   input_text="".join(f"{base}:{name}\n" for name in names)).stdout.splitlines()
+        in_base = {name: row.split()[0] for name, row in zip(names, rows)
+                   if row.endswith(" blob")}
+        result["exists_in_base"] = len(in_base) == len(names)
+        result["matches_base_content"] = all(in_base.get(name) == blob
+                                             for name, blob in zip(names, blobs))
+        if path.is_file() and not path.is_symlink():
+            result["seen_in_base_history"] = bool(git(
+                repo, "log", "-1", "--format=%H", f"--find-object={blobs[0]}", base, "--",
+                relative).stdout.strip())
     result["disposition"] = "KEEP: uncommitted state, even if content exists in base history"
     return result
 
@@ -202,17 +357,16 @@ def worktree_evidence(repo, tree, base, anchor, declared=()):
         blockers.append("current, primary, locked or missing worktree")
     if not evidence["ancestor_of_base"]:
         blockers.append("tip is not an ancestor of base; patch equivalence does not authorize deletion")
-    outputs, dirty = [], []
+    outputs, dirty, missing = [], [], []
     if path.exists() and "prunable" not in tree:
+        # One declared list serves every worktree; outputs absent here are skipped.
+        missing = [item for item in declared
+                   if not (path / item).exists() and not (path / item).is_symlink()]
         for entry in status_entries(path):
-            dependency_link = (entry["status"] == "??"
-                               and (path / entry["path"]).name == "node_modules"
-                               and (path / entry["path"]).is_symlink())
-            reason = (generated_reason(path, entry["path"], anchor, declared)
-                      if entry["status"] == "!!" or dependency_link else None)
+            reason = generated_reason(path, entry["path"], anchor, declared, entry["status"])
             if reason:
                 try:
-                    generated_entries(path, entry["path"])
+                    generated_entries(path, entry["path"], reason)
                 except ValueError as error:
                     dirty.append({**entry, "disposition": f"KEEP: {error}"})
                     continue
@@ -222,7 +376,7 @@ def worktree_evidence(repo, tree, base, anchor, declared=()):
         if dirty:
             blockers.append("uncommitted or unknown local data")
     return {**evidence, "blockers": blockers, "dirty_files": dirty,
-            "generated_outputs": outputs,
+            "generated_outputs": outputs, "declared_outputs_absent": missing,
             "decision": "KEEP" if blockers else "DELETE_CANDIDATE",
             "ownership": "verify session roster before proposing deletion"}
 
@@ -246,7 +400,80 @@ def sibling_inventory(anchor, trees):
     return result
 
 
-def inspect(repo, base, declared=()):
+def pull_requests(repo, enabled):
+    """Optional GitHub evidence; the core inventory never depends on network access."""
+    if not enabled:
+        return None, "skipped (--offline)"
+    try:
+        result = subprocess.run(
+            ["gh", "pr", "list", "--state", "all", "--limit", "300", "--json",
+             "number,state,headRefName,headRefOid,mergedAt"],
+            cwd=repo, capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return None, f"unknown: gh unavailable ({type(error).__name__})"
+    if result.returncode:
+        return None, "unknown: gh failed or is unauthenticated"
+    try:
+        rows = json.loads(result.stdout)
+    except ValueError:
+        return None, "unknown: unreadable gh output"
+    by_branch = {}
+    for row in rows:
+        by_branch.setdefault(row.get("headRefName"), []).append(row)
+    return by_branch, "gh pr list"
+
+
+def remote_evidence(repo, base, name, upstream, base_tip, base_ref, prs):
+    remote_ref = upstream or (f"origin/{name}" if git(
+        repo, "show-ref", "--verify", "--quiet", f"refs/remotes/origin/{name}",
+        check=False).returncode == 0 else None)
+    result = {"upstream": upstream or None, "remote_ref": remote_ref, "remote_tip": None,
+              "remote_tip_in_base": None}
+    if remote_ref:
+        found = git(repo, "rev-parse", "--verify", "--quiet", f"refs/remotes/{remote_ref}^{{commit}}",
+                    check=False)
+        if found.returncode == 0:
+            result["remote_tip"] = found.stdout.strip()
+            result["remote_tip_in_base"] = merged(repo, result["remote_tip"], base_tip)
+    if prs is None:
+        result["pull_request"] = "unknown"
+    else:
+        rows = sorted(prs.get(name, []), key=lambda row: row.get("number", 0), reverse=True)
+        result["pull_request"] = ({key: rows[0].get(key) for key in
+                                   ("number", "state", "mergedAt", "headRefOid")}
+                                  if rows else "none found")
+    remote, _, branch = (remote_ref or "").partition("/")
+    if (result["remote_tip_in_base"] and branch
+            and not protected_branch(branch, base_ref)
+            and f"refs/remotes/{remote_ref}" != base_ref):
+        result["remote_removal_command"] = [
+            "bash", str(Path(__file__).with_name("remove.sh").resolve()), "remove-remote-branch",
+            str(repo), base, branch, "--remote", remote, "--expect-base", base_tip,
+            "--expect-tip", result["remote_tip"]]
+    return result
+
+
+def stash_inventory(repo, base_tip):
+    stashes = []
+    for row in git(repo, "stash", "list", "--format=%gd%x09%gs").stdout.splitlines():
+        stash_id, _, subject = row.partition("\t")
+        match = re.match(r"(?:WIP on|On) (.+?): ", subject)
+        source = match[1] if match else None
+        exists = bool(source) and git(repo, "show-ref", "--verify", "--quiet",
+                                      f"refs/heads/{source}", check=False).returncode == 0
+        parent = git(repo, "rev-parse", "--verify", "--quiet", f"{stash_id}^1", check=False)
+        stashes.append({
+            "stash": stash_id, "source_branch": source, "source_branch_exists": exists,
+            "source_branch_merged": merged(repo, oid(repo, f"refs/heads/{source}"), base_tip)
+            if exists else None,
+            "stash_parent_in_base": merged(repo, parent.stdout.strip(), base_tip)
+            if parent.returncode == 0 else None,
+            "decision": "KEEP: stash content is never deleted by this skill"})
+    return stashes
+
+
+def inspect(repo, base, declared=(), online=True):
+    declared = normalize_declared(declared)
     base_tip = oid(repo, base)
     trees = worktrees(repo)
     branches = []
@@ -269,10 +496,13 @@ def inspect(repo, base, declared=()):
                                    if tree["decision"] == "DELETE_CANDIDATE" else None)
         if tree["removal_command"]:
             for output in declared:
-                tree["removal_command"].extend(["--generated-output", output])
-    for row in git(repo, "for-each-ref", "--format=%(refname:short)%09%(objectname)",
+                if output not in tree.get("declared_outputs_absent", ()):
+                    tree["removal_command"].extend(["--generated-output", output])
+    prs, pr_source = pull_requests(repo, online)
+    for row in git(repo, "for-each-ref",
+                   "--format=%(refname:short)%09%(objectname)%09%(upstream:short)",
                    "refs/heads").stdout.splitlines():
-        name, tip = row.split("\t")
+        name, tip, upstream = row.split("\t")
         attached = [tree for tree in trees if tree.get("branch") == f"refs/heads/{name}"]
         evidence = integration(repo, tip, base_tip)
         blockers = [reason for tree in attached for reason in tree["blockers"]]
@@ -286,12 +516,15 @@ def inspect(repo, base, declared=()):
                          "removal_command": (removal + ["remove-branch", str(repo), base, name,
                                              "--expect-base", base_tip, "--expect-tip", tip]
                                              if not blockers else None),
-                         "worktrees": [tree["worktree"] for tree in attached]})
+                         "worktrees": [tree["worktree"] for tree in attached],
+                         "remote": remote_evidence(repo, base, name, upstream, base_tip,
+                                                   base_ref, prs)})
     return {"repo": str(repo), "base": base, "base_tip": base_tip,
             "snapshot": "local refs; approved worktree removal includes generated outputs; verify ownership",
             "branches": branches, "worktrees": trees,
             "sibling_directories": sibling_inventory(anchor, trees),
-            "stash_ids": git(repo, "stash", "list", "--format=%gd").stdout.splitlines(),
+            "pull_request_source": pr_source,
+            "stashes": stash_inventory(repo, base_tip),
             "current_status_including_ignored": status(repo)}
 
 
@@ -317,6 +550,36 @@ def remove_branch(repo, args):
     return git(repo, "branch", "-d", "--", name).stdout.strip()
 
 
+def remove_remote_branch(repo, args):
+    """Approval-gated remote deletion; verifies the live remote tip first."""
+    base_tip = check_base(repo, args.base, args.expect_base)
+    name, remote = args.target, args.remote
+    ref = f"refs/heads/{name}"
+    git(repo, "check-ref-format", ref)
+    base_ref = git(repo, "rev-parse", "--symbolic-full-name", args.base).stdout.strip()
+    if protected_branch(name, base_ref) or base_ref == f"refs/remotes/{remote}/{name}":
+        raise ValueError("Protected/integration/default remote branch")
+    fetch_urls = git(repo, "remote", "get-url", "--all", "--", remote).stdout.splitlines()
+    push_urls = git(repo, "remote", "get-url", "--push", "--all", "--", remote).stdout.splitlines()
+    if len(fetch_urls) != 1 or fetch_urls != push_urls:
+        raise ValueError("Remote must have exactly one destination with the same fetch and push URL")
+    advertised = git(repo, "ls-remote", "--symref", "--", remote, "HEAD", ref).stdout
+    default_ref = re.search(r"^ref: (refs/heads/[^\t\n]+)\tHEAD$", advertised, re.MULTILINE)
+    if default_ref is None:
+        raise ValueError("Cannot establish the live remote default branch")
+    if default_ref[1] == ref:
+        raise ValueError("Protected/integration/default remote branch")
+    if f"{args.expect_tip}\t{ref}" not in advertised.splitlines():
+        raise ValueError("Remote branch is missing or changed; inspect and propose again")
+    if git(repo, "cat-file", "-e", f"{args.expect_tip}^{{commit}}", check=False).returncode:
+        raise ValueError("Remote tip is not available locally; fetch and inspect again")
+    if not merged(repo, args.expect_tip, base_tip):
+        raise ValueError("Remote tip is not an ancestor of the verified base")
+    git(repo, "push", "--no-follow-tags", "--recurse-submodules=no",
+        f"--force-with-lease={ref}:{args.expect_tip}", "--", remote, f":{ref}")
+    return f"Removed remote branch {remote}/{name} at {args.expect_tip}"
+
+
 def remove_worktree(repo, args):
     base_tip = check_base(repo, args.base, args.expect_base)
     trees = worktrees(repo)
@@ -336,11 +599,11 @@ def remove_worktree(repo, args):
     if tip != args.expect_tip or not merged(repo, tip, base_tip):
         raise ValueError("Worktree changed or contains unintegrated commits")
     evidence = worktree_evidence(repo, tree, base_tip, Path(trees[0]["worktree"]).resolve(),
-                                 args.generated_output)
+                                 normalize_declared(args.generated_output))
     if evidence["blockers"]:
         raise ValueError("; ".join(evidence["blockers"]))
     for output in evidence["generated_outputs"]:
-        literal = generated_entries(target, output["path"])
+        literal = generated_entries(target, output["path"], output["reason"])
         git(target, "clean", "-fdx", "--", literal)
     if status(target):
         raise ValueError("Worktree changed or Git retained local data")
@@ -377,7 +640,7 @@ def artifact(repo, name):
     for entry in sorted(paths):
         parts = entry.relative_to(repo).parts
         if any(p in {".git", ".ssh", ".aws", ".claude", ".agents"}
-               or p == ".env" or p.startswith(".env.") for p in parts):
+               or p.lower().startswith(".env") for p in parts):
             raise ValueError("Protected metadata/credential path inside artifact")
         link = entry.is_symlink()
         if link and not allow_links:
@@ -406,7 +669,9 @@ def main():
     scan.add_argument("repo")
     scan.add_argument("base")
     scan.add_argument("--generated-output", action="append", default=[])
-    for name in ("branch", "worktree"):
+    scan.add_argument("--offline", action="store_true",
+                      help="skip optional gh pull-request evidence")
+    for name in ("branch", "worktree", "remote-branch"):
         delete = commands.add_parser(f"remove-{name}")
         delete.add_argument("repo")
         delete.add_argument("base")
@@ -415,6 +680,8 @@ def main():
         delete.add_argument("--expect-tip", required=True)
         if name == "worktree":
             delete.add_argument("--generated-output", action="append", default=[])
+        if name == "remote-branch":
+            delete.add_argument("--remote", default="origin")
     for name in ("preview-artifact", "remove-artifact"):
         item = commands.add_parser(name)
         item.add_argument("repo")
@@ -424,11 +691,13 @@ def main():
     args = parser.parse_args()
     repo = root(args.repo)
     if args.command == "inspect":
-        output = inspect(repo, args.base, args.generated_output)
+        output = inspect(repo, args.base, args.generated_output, not args.offline)
     elif args.command == "remove-branch":
         output = remove_branch(repo, args)
     elif args.command == "remove-worktree":
         output = remove_worktree(repo, args)
+    elif args.command == "remove-remote-branch":
+        output = remove_remote_branch(repo, args)
     else:
         path, relative, digest, count = artifact(repo, args.target)
         literal = f":(literal){relative}"
