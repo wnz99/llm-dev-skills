@@ -143,8 +143,7 @@ reason records its evidence. Common ignored dependency, cache and report
 directories (`node_modules`, `.venv`, `.fallow`, test reports), empty
 ignored directories and `.DS_Store` are bundled into deletion. Ignored, untracked
 outputs are also classified when repository configuration proves their producer:
-`.nx` beside `nx.json`; package `dist`/`build` written by a `package.json` script
-or a `tsconfig*.json` `outDir`; `supabase/.temp` beside `supabase/config.toml`;
+`.nx` beside `nx.json`; `supabase/.temp` beside `supabase/config.toml`;
 Expo `expo-env.d.ts` in an Expo app; and
 `storybook.requires.ts` when the package depends on `@storybook/react-native`.
 Identical config copies and replicated Serena parts (see Deletion boundary) are
@@ -165,9 +164,10 @@ deletion by itself. Unknown local data, authored files, credentials, nested Git
 repositories, unique Serena memories and special files remain protected. An
 ignored directory name alone does not override evidence of authored content.
 Declared paths may end in `/`; a declared path absent from one worktree is
-skipped there. For ignored `android` and `ios` folders, including in Expo apps,
+skipped there. For nonempty ignored `dist`, `build`, `android` and `ios` folders,
 confirm each folder is rebuildable and verify that any manual changes are
-preserved before declaring its exact path.
+preserved before declaring its exact path. This includes native folders in Expo
+apps and paths that appear in build scripts or configuration files.
 
 For `graphify-out/`, verify the graphify producer and that the output is
 rebuildable from retained source at a recorded commit. Preserve unique/manual

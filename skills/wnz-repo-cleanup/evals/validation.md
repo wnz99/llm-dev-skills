@@ -2,9 +2,11 @@
 
 ## Deletion safeguard regressions — 2026-12-09
 
-- The cleanup suite passed 41 tests. It checks that an ignored Expo native
-  folder with manual edits blocks removal until its rebuildability is explicitly
-  declared. It also checks stale and unknown remote defaults, a different push
+- The cleanup suite checks that ignored native and build folders with manual
+  edits block removal without an explicit declaration. Regression fixtures
+  cover misleading shell flags, commented-out output paths and ignored
+  credential variants such as `.envrc`. The suite also checks stale and unknown
+  remote defaults, a different push
   destination, and removal of the GitHub API and repository override.
 - A disposable bare Git remote advanced the target during the pre-push hook.
   The push failed and the new tip remained on the remote. All remote deletion

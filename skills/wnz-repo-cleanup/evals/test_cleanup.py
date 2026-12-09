@@ -459,14 +459,11 @@ class CleanupTests(unittest.TestCase):
     def test_outputs_with_provable_producers_are_classified(self):
         expo = '{"dependencies":{"expo":"1"},"devDependencies":{"@storybook/react-native":"1"}}'
         self.commit_files({
-            ".gitignore": ".nx/\ndist/\nbuild/\n.temp/\nexpo-env.d.ts\nstorybook.requires.ts\n",
+            ".gitignore": ".nx/\n.temp/\nexpo-env.d.ts\nstorybook.requires.ts\n",
             "nx.json": "{}", "supabase/config.toml": "project_id = 'x'\n",
-            "packages/cli/package.json": '{"scripts":{"build":"esbuild src --outdir dist"}}',
-            "packages/lib/package.json": "{}",
-            "packages/lib/tsconfig.build.json": '{"compilerOptions":{"outDir":"./build"}}',
             "apps/mobile/package.json": expo, "apps/mobile/app.json": "{}"})
         worktree = self.tree()
-        outputs = [".nx", "packages/cli/dist", "packages/lib/build", "supabase/.temp"]
+        outputs = [".nx", "supabase/.temp"]
         for name in outputs:
             (worktree / name).mkdir(parents=True)
             (worktree / name / "generated.bin").write_bytes(b"generated")
@@ -479,8 +476,6 @@ class CleanupTests(unittest.TestCase):
         for name in outputs + ["apps/mobile/expo-env.d.ts",
                                "apps/mobile/.storybook/storybook.requires.ts"]:
             self.assertIn("producer evidence", reasons[name])
-        self.assertIn("script 'build'", reasons["packages/cli/dist"])
-        self.assertIn("tsconfig.build.json", reasons["packages/lib/build"])
         self.remove_tree(worktree)
         self.assertFalse(worktree.exists())
 
@@ -522,6 +517,25 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(tree["generated_outputs"], [])
         self.assertEqual(len(tree["dirty_files"]), 4)
 
+    def test_build_config_text_does_not_authorize_discarding_ignored_source(self):
+        self.commit_files({
+            ".gitignore": "dist/\nbuild/\n",
+            "package.json": '{"scripts":{"compare":"diff -d dist reference"}}',
+            "tsconfig.json": '{\n  "compilerOptions": {\n    // "outDir": "./build",\n'
+                             '    "noEmit": true\n  }\n}\n',
+        })
+        worktree = self.tree()
+        for folder in ("dist", "build"):
+            (worktree / folder).mkdir()
+            (worktree / folder / "manual.txt").write_text(f"unique {folder} work\n")
+        tree = self.scan_tree(worktree)
+        self.assertEqual(tree["decision"], "KEEP")
+        self.assertEqual(tree["generated_outputs"], [])
+        self.remove_tree(worktree, okay=False)
+        for folder in ("dist", "build"):
+            self.assertEqual((worktree / folder / "manual.txt").read_text(),
+                             f"unique {folder} work\n")
+
     def test_identical_agent_config_copies_are_disposable_by_hash_only(self):
         self.commit_files({".gitignore": ".mcp.json\n.codex/\nnotes.local\n"})
         worktree = self.tree()
@@ -548,12 +562,21 @@ class CleanupTests(unittest.TestCase):
         self.assertTrue((self.repo / ".codex/config.toml").exists())
 
     def test_identical_env_copy_stays_protected(self):
-        self.commit_files({".gitignore": ".env\n"})
+        self.commit_files({".gitignore": ".env*\n"})
         worktree = self.tree()
+        names = [".env", ".envrc", ".env-production"]
         for directory in (self.repo, worktree):
-            (directory / ".env").write_text("SECRET=1\n")
+            for name in names:
+                (directory / name).write_text("SECRET=fixture\n")
         tree = self.scan_tree(worktree)
         self.assertEqual(tree["decision"], "KEEP")
+        self.assertEqual(tree["generated_outputs"], [])
+        self.remove_tree(worktree, okay=False)
+        for name in names:
+            path = worktree / name
+            preview = self.command("preview-artifact", self.repo / name, okay=False)
+            self.assertIn("Protected metadata/credential path", preview.stderr)
+            self.assertEqual(path.read_text(), "SECRET=fixture\n")
 
     def test_serena_untracked_parts_only_with_tracked_project(self):
         self.commit_files({".gitignore": ".serena/cache/\n",

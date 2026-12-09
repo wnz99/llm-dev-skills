@@ -97,8 +97,6 @@ REPRODUCIBLE_NAMES = {".fallow", ".next", ".nuxt", ".expo", ".turbo", ".parcel-c
                       "playwright-report"}
 COPY_LIMIT_FILES, COPY_LIMIT_BYTES = 1000, 100 * 1024 * 1024
 IDENTICAL_COPY = "identical copy retained in primary worktree"
-OUTPUT_FLAGS = (r"(?<![\w-])(?:--out-?dir|--outDir|--out|--output|--output-path|--dist-dir|-o|-d)"
-                r"(?:=|\s+)[\"']?(?:\./)?")
 
 
 def normalize_declared(values):
@@ -210,26 +208,6 @@ def expo_app(directory):
     return None
 
 
-def build_producer(repo, path):
-    """dist/build is generated only when its own package config writes there."""
-    package = path.parent
-    data = manifest(package)
-    pattern = re.compile(OUTPUT_FLAGS + re.escape(path.name) + r"(?:/|[\"'\s;&|)]|$)")
-    scripts = data.get("scripts") if data else None
-    for name, command in (scripts.items() if isinstance(scripts, dict) else ()):
-        if isinstance(command, str) and pattern.search(command):
-            return f"package.json script '{name}' writes {path.name}"
-    for config in sorted(package.glob("tsconfig*.json")):
-        try:
-            text = config.read_text()
-        except OSError:
-            continue
-        for value in re.findall(r'"outDir"\s*:\s*"([^"]+)"', text):
-            if Path(os.path.normpath(package / value)) == path:
-                return f"{config.name} outDir"
-    return None
-
-
 def producer_reason(repo, relative):
     """Generated outputs whose producer is provable from repository configuration."""
     path = repo / relative
@@ -238,9 +216,6 @@ def producer_reason(repo, relative):
     if path.is_dir():
         if relative == ".nx" and (repo / "nx.json").is_file():
             evidence = "Nx cache; producer evidence: nx.json"
-        elif name in {"dist", "build"}:
-            found = build_producer(repo, path)
-            evidence = found and f"build output; producer evidence: {found}"
         elif name == ".temp" and parent.name == "supabase" and (parent / "config.toml").is_file():
             evidence = "Supabase CLI state; producer evidence: supabase/config.toml"
     elif path.is_file():
@@ -286,6 +261,8 @@ def generated_reason(repo, relative, anchor, declared=(), status="!!"):
         return None
     if only_empty_dirs(path):
         return "empty ignored directory"
+    if path.is_dir() and path.name in {"android", "ios", "dist", "build"}:
+        return None
     reason = producer_reason(repo, relative)
     if reason:
         return reason
@@ -332,7 +309,7 @@ def generated_entries(repo, relative, reason=None):
         entry = pending.pop()
         parts = entry.relative_to(repo).parts
         if any(p in {".git", ".ssh", ".aws"} | agent_config
-               or p == ".env" or p.startswith(".env.")
+               or p.lower().startswith(".env")
                or (p == ".serena" and not serena) for p in parts):
             raise ValueError("Generated output contains protected metadata or credentials")
         mode = entry.lstat().st_mode
@@ -663,7 +640,7 @@ def artifact(repo, name):
     for entry in sorted(paths):
         parts = entry.relative_to(repo).parts
         if any(p in {".git", ".ssh", ".aws", ".claude", ".agents"}
-               or p == ".env" or p.startswith(".env.") for p in parts):
+               or p.lower().startswith(".env") for p in parts):
             raise ValueError("Protected metadata/credential path inside artifact")
         link = entry.is_symlink()
         if link and not allow_links:
