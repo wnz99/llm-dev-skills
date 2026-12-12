@@ -114,6 +114,8 @@ Flag repository policy uncertainty explicitly so the controller uses
 `wnz-grill-me` for the interview.
 
 When standalone, use `wnz-grill-me` for material repository policy uncertainty.
+Start with the first unresolved policy question unless the user has declined
+the interview.
 For other material gaps, explain them and offer the interview. Discover and
 apply the skill when the interview is required, accepted or explicitly requested.
 Direct clarification answers also suffice. If the user declines an interview,

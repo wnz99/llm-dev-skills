@@ -93,7 +93,8 @@ do not create a routine discovery-only dispatch or extra approval stage.
 On planner `assigned_result: CLARIFICATION_REQUIRED`, keep dependent plan
 drafting and implementation blocked. Explain the returned material gaps.
 Use `wnz-grill-me` when the planner reports material repository policy uncertainty
-after its scan. For other material gaps, offer the interview. Discover and apply
+after its scan. Start with the first unresolved policy question unless the user
+has declined the interview. For other material gaps, offer the interview. Discover and apply
 the skill in the coordinator's user conversation using the planner's questions
 and evidence. An explicit user request to grill already authorizes the interview.
 The interview skill owns question rounds and recommendation principles.

@@ -48,8 +48,10 @@ check that the plan cites applicable sources and shows where material rules affe
 decisions, tasks, or acceptance. If the scan finds no applicable policy, require
 the plan to record the locations searched. Recheck when affected paths change.
 If material policy uncertainty remains after the scan, keep dependent drafting
-blocked and use `wnz-grill-me` through the existing clarification path. Record
-confirmed answers in the existing discovery notes and pass them to a fresh planner.
+blocked and use `wnz-grill-me` through the existing clarification path. Start with
+the first unresolved policy question unless the user has declined the interview.
+Record confirmed answers in the existing discovery notes and pass them to a fresh
+planner.
 
 1. Carry the conversation into planning and confirm any unresolved scope before implementation.
 2. Resolve the Beads binding and initialize the canonical schema-2 ledger with a `PENDING` plan gate as **Beads planning and registration** describes, before planner self-review or independent review. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. Give it the binding and ID reservation rule; every independently verifiable task needs a stable `unit_id` and literal `beads_id` before review. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: use `wnz-grill-me` for policy uncertainty as above and offer it for other material gaps, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
