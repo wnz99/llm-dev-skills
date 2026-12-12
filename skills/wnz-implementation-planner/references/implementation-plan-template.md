@@ -84,8 +84,8 @@ and applicable host/model controls without inferring authorization.>
 
 ## Self-review receipt
 
-Revision <revision>; checked <coverage, contracts, ordering/safety, evidence,
-cleanup and simplicity>; gaps <specific unresolved items or none>;
+Revision <revision>; checked <coverage, repository policy, contracts,
+ordering/safety, evidence, cleanup and simplicity>; gaps <specific unresolved items or none>;
 evidence <usable pointers>. History/results: <existing report/ledger>.
 ````
 
@@ -94,6 +94,9 @@ evidence <usable pointers>. History/results: <existing report/ledger>.
 - Prefer `path:symbol`, `path:heading` or `path:key`; use a line locator only
   without a stable anchor. Cite inspected current-state evidence, not proposed
   identifiers as facts. Include only execution-relevant maps.
+- Check that policy evidence covers the affected paths and that the plan
+  reflects each applicable material rule. Recheck scope when paths change.
+  Route unresolved material policy questions through pre-plan clarification.
 - Trace original requirements through IDs to tasks and observable proof. Check
   scope, approach and contracts agree, without hidden decisions or unsafe deferred
   unknowns. Exact command spelling is prepared later unless a material contract.
