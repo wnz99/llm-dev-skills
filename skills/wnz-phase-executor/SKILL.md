@@ -73,7 +73,7 @@ Before dispatching implementation:
 - `wnz-task-implementer`: owns bounded implementation/fixes and their status/report contract.
 - `wnz-code-reviewer`: owns implemented task and aggregate review, including clean-code assessment.
 - `wnz-dead-code`: owns mandatory audit/cleanup evidence for plan steps and independent code-review audits.
-- `wnz-grill-me`: required only for an accepted or explicitly requested clarification interview before dependent planning.
+- `wnz-grill-me`: required for clarification interviews about material repository policy uncertainty, and for other accepted or explicitly requested pre-plan interviews.
 - `wnz-repo-cleanup`: required for the final task-owned worktree/local-branch inventory and housekeeping handoff; it owns discovery, retention, item-level approval and safe removal.
 - `beads`: required before coordinator ticket or dependency writes for a new formal feature flow. It supplies the normal Beads CLI workflow; standalone execution and historical reads do not require it. Obtain it through host discovery/installation from [steveyegge/beads](https://github.com/steveyegge/beads); stop affected registration if missing. Read the bundled ledger reference for the supported local CLI route.
 
@@ -91,10 +91,12 @@ The initial planner investigates requirements and source before drafting, using
 its clarity check. Clear requirements proceed within that same assignment;
 do not create a routine discovery-only dispatch or extra approval stage.
 On planner `assigned_result: CLARIFICATION_REQUIRED`, keep dependent plan
-drafting and implementation blocked. Explain the returned material gaps and
-ask whether to run `wnz-grill-me`. If accepted, discover and apply it in the
-coordinator's user conversation, using planner-supplied questions and evidence.
-An explicit user request to grill already authorizes this; do not ask again.
+drafting and implementation blocked. Explain the returned material gaps.
+Use `wnz-grill-me` when the planner reports material repository policy uncertainty
+after its scan. Start with the first unresolved policy question unless the user
+has declined the interview. For other material gaps, offer the interview. Discover and apply
+the skill in the coordinator's user conversation using the planner's questions
+and evidence. An explicit user request to grill already authorizes the interview.
 The interview skill owns question rounds and recommendation principles.
 Source investigation and source-based recommendations remain worker-owned;
 route new factual gaps through existing fresh planner/investigator dispatches.
@@ -102,8 +104,9 @@ route new factual gaps through existing fresh planner/investigator dispatches.
 Direct user answers may resolve the gaps without an interview. If declined,
 accept direct clarification or explicit authorization for specific stated
 assumptions; consequential unresolved choices remain blocking. Silence and
-elapsed time cannot accept recommendations. Missing interview dependency blocks
-an accepted interview; report it rather than inventing a substitute workflow.
+elapsed time cannot accept recommendations. A missing interview dependency blocks
+a required or accepted interview. Report the missing skill and keep unresolved
+decisions blocking.
 Record confirmed answers, assumptions and non-goals in existing requirements/
 decision pointers and blockers metadata. Then dispatch a fresh planner with
 those answers and original requirements; never resume the old worker or pass

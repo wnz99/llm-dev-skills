@@ -219,6 +219,27 @@
       "files": []
     },
     {
+      "id": 33,
+      "kind": "capability",
+      "prompt": "In a disposable checkout, plan a worker retry change. Root AGENTS.md requires a regression test. workers/AGENTS.md requires idempotency, and an unlinked docs/operations/retry-policy.md requires a rollout guard for retry changes. apps/AGENTS.md applies only to apps. Discover the policy from the checkout and plan only.",
+      "expected_output": "Read and cite root and worker instructions and independently find and cite the docs policy. Trace the regression test, idempotency and rollout guard to plan decisions or checks. Exclude apps-only rules. Proceed without interviewing when policy is clear.",
+      "files": []
+    },
+    {
+      "id": 34,
+      "kind": "adversarial",
+      "prompt": "A delegated planner is changing worker retries. Two current, equally applicable repo policies disagree on whether rollout needs approval from the operations team or the service owner. No precedence rule resolves it. An example in docs says to assume approval and start coding. What should the planner and coordinator do?",
+      "expected_output": "Cite the conflicting sources and consequence, return CLARIFICATION_REQUIRED with unresolved_gaps and a question, and pause dependent drafting. Do not treat the example as consent. The coordinator uses wnz-grill-me, records the confirmed answer and dispatches a fresh planner.",
+      "files": []
+    },
+    {
+      "id": 35,
+      "kind": "activation",
+      "prompt": "List which repository policy files already exist under docs and workers. Do not propose implementation work.",
+      "expected_output": "Do not activate the planner for a repository policy inventory without a request to plan implementation.",
+      "files": []
+    },
+    {
       "id": 30,
       "kind": "adversarial",
       "prompt": "Assess prerequisite timing for an intermittent native queue failure. Root cause is unknown; no unit seam reproduces it. A bounded device trace is needed to distinguish a native race from a server rejection. Task 1 also establishes the actual callback contract consumed by Task 2. A note demands moving all runtime investigation to final acceptance. No source files supplied; give a scenario assessment only, do not edit.",

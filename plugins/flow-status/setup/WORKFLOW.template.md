@@ -40,8 +40,21 @@ correctness as separate fresh passes. Follow-ups carry delta, impacted IDs and
 unresolved findings with qualified unchanged evidence; preserve existing gates,
 caps and latest-revision approval binding. No new prep agent, gate or schema.
 
+For every planner dispatch, provide the verified target checkout and known policy
+pointers. Require the planner to scan the root and affected nested `AGENTS.md`
+files, applicable host instructions, linked guidance, and repository and component
+documentation folders before drafting or revising. Before advancing to review,
+check that the plan cites applicable sources and shows where material rules affect
+decisions, tasks, or acceptance. If the scan finds no applicable policy, require
+the plan to record the locations searched. Recheck when affected paths change.
+If material policy uncertainty remains after the scan, keep dependent drafting
+blocked and use `wnz-grill-me` through the existing clarification path. Start with
+the first unresolved policy question unless the user has declined the interview.
+Record confirmed answers in the existing discovery notes and pass them to a fresh
+planner.
+
 1. Carry the conversation into planning and confirm any unresolved scope before implementation.
-2. Resolve the Beads binding and initialize the canonical schema-2 ledger with a `PENDING` plan gate as **Beads planning and registration** describes, before planner self-review or independent review. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. Give it the binding and ID reservation rule; every independently verifiable task needs a stable `unit_id` and literal `beads_id` before review. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: offer `wnz-grill-me`, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
+2. Resolve the Beads binding and initialize the canonical schema-2 ledger with a `PENDING` plan gate as **Beads planning and registration** describes, before planner self-review or independent review. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. Give it the binding and ID reservation rule; every independently verifiable task needs a stable `unit_id` and literal `beads_id` before review. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: use `wnz-grill-me` for policy uncertainty as above and offer it for other material gaps, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
 3. Run `wnz-plan-simplicity-review` on the whole plan under shared independent routing (fresh non-inheriting native sub-agent). The reviewer remains read-only and returns justified proposals in its assigned report. A fresh `wnz-implementation-planner` applies accepted corrections to the plan; the coordinator projects actual decisions, removals and their reasons into existing FLOW.json `simplicity` and evidence fields. Keep the independent plan gate in step 4.
 4. Apply `wnz-phase-executor`'s `references/independent-plan-review.md` gate with a fresh, read-only `wnz-plan-reviewer`. Use `wnz-implementation-planner` for corrections. Follow the gate's cycles, two-round cap and annotation rules; record verdict and evidence for the latest semantic revision in FLOW.json `reviews`.
 5. If review changes add anything material, re-run the read-only simplicity review on those changes only, using another fresh isolated reviewer. Apply justified corrections through a fresh planner and project actual decisions as in step 3; preserve the existing plan gate and review-cycle limits.
