@@ -32,8 +32,9 @@ Author checks on baseline `0c0a104` and the candidate compact contract:
 Fresh native format trials used separate workers with `fork_turns: none`.
 The parent supplied the following observed results; word counts are worker
 reports and were not independently recomputed for this evidence update.
+Worker and plan identifiers below are mock labels.
 
-- Small trial `/root/small_format_trial` reconstructed the 1894-word `roam-42u`
+- Small trial `example-small-worker` reconstructed the 1894-word `example-retry-plan`
   plan as 653 human-facing words plus 299 deferred preparation words, totaling
   952 generated words. The worker reported reading 3788 other instruction words,
   or 5682 words including the original plan. Product facts came solely from that
@@ -44,7 +45,7 @@ reports and were not independently recomputed for this evidence update.
   a budget, retained the existing gate for public-contract changes, left private
   helpers to implementer discretion and routed status-only requests away from
   the planner.
-- Complex trial `/root/complex_format_trial` used `coordination-guidance` rev7:
+- Complex trial `example-complex-worker` used `example-workflow-plan` rev7:
   21159 words, 2213 lines, SHA256
   `ef8e08faf6156a05852979857293f612172e9f74e1001738f7dfa66a8afe6961`.
   The worker reported 807 human-facing words plus 189 deferred preparation words
