@@ -20,7 +20,7 @@ Locate this installed package through host skill discovery. Run
 python3 -B /resolved/wnz-update/scripts/update.py --check
 python3 -B /resolved/wnz-update/scripts/update.py
 python3 -B /resolved/wnz-update/scripts/update.py --all
-python3 -B /resolved/wnz-update/scripts/update.py --machine "Home London"
+python3 -B /resolved/wnz-update/scripts/update.py --machine "Example Build Host"
 ```
 
 Use `--check` only for checks; omit it for an authorized update. Use `--all` or
