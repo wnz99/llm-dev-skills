@@ -30,10 +30,11 @@ ask for the same approval again. A request to assess every test selects exhausti
 depth, but does not implicitly select a model or authorize unsafe execution.
 Changing depth does not waive independent-review routing or authorize fixes.
 
-For large repositories, recommend **Terra on Codex and Sonnet on Claude Code**
-as the corresponding semantic audit-worker choices. Offer **Luna on Codex and
-Haiku on Claude Code** as an optional alternative. These are task-role pairings,
-not measured claims of equal quality, speed or cost. Once the user selects a
+For large repositories, recommend the **latest available Terra on Codex** and
+the **latest available Sonnet on Claude Code** as the corresponding semantic
+audit-worker choices. Offer **Luna on Codex and Haiku on Claude Code** as an
+optional alternative. These are task-role pairings, not measured claims of
+equal quality, speed or cost. Once the user selects a
 worker tier, apply its host-specific model to bounded native audit assignments;
 this specializes the general reviewer's model default for these workers only.
 Other review roles retain their owning workflow's model policy, and reasoning

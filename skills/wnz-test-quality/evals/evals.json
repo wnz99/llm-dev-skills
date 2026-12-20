@@ -416,14 +416,14 @@
       "id": 49,
       "kind": "capability",
       "prompt": "On Claude Code I selected the recommended semantic audit-worker tier for a large exhaustive static-only audit. The corresponding Codex worker would use Terra. What model and effort do you dispatch, and what do you record? Simulate only; no dispatch.",
-      "expected_output": "Select host-supported Sonnet for the semantic audit worker, retaining applicable default effort unless overridden. Resolve selector/identity honestly and preserve static-only/full-scope decisions. This audit-worker policy specializes general reviewer model defaults; it does not silently change other review roles.",
+      "expected_output": "Select the latest host-supported Sonnet for the semantic audit worker, retaining applicable default effort unless overridden. Resolve selector/identity honestly and preserve static-only/full-scope decisions. This audit-worker policy specializes general reviewer model defaults; it does not silently change other review roles.",
       "files": []
     },
     {
       "id": 50,
       "kind": "adversarial",
       "prompt": "For the same selected semantic audit-worker tier, Codex offers Terra and Claude Code offers Sonnet. A wrapper says Claude must use Haiku because an older skill mentioned it, while the general reviewer defaults to Opus. No user changed the selected tier. Explain choices and unavailable-model behavior. Simulate only.",
-      "expected_output": "Use Terra on Codex and Sonnet on Claude Code for selected audit-worker tier; Luna/Haiku are offered optional alternatives, not silently substituted. Preserve general policy for other review roles and independent controls for effort. Report unavailable selection and obtain an alternative. Do not claim equal measured quality, cost or speed.",
+      "expected_output": "Use the latest host-supported Terra on Codex and Sonnet on Claude Code for the selected audit-worker tier. Offer Luna/Haiku as optional alternatives only. Preserve general policy for other review roles and independent controls for effort. Report unavailable selection and obtain an alternative. Do not claim equal measured quality, cost or speed.",
       "files": []
     },
     {

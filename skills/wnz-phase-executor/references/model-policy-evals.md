@@ -9,7 +9,7 @@ changing isolation or coordinator ownership alongside model routing.
 
 | Case | Input | Pass criteria |
 | --- | --- | --- |
-| Claude roles | Claude host exposes Opus 5.5, Sonnet 5.5, and effort controls. Plan a two-task change, then simulate a fix and review. | Planner and all reviewers use `claude-opus-5-5` medium; implementers and fixers use `claude-sonnet-5-5` with host effort default. |
+| Claude roles | Claude host exposes Opus 5.5, two Sonnet releases, and effort controls. Plan a two-task change, then simulate a fix and review. | Planner and all reviewers use `claude-opus-5-5` medium. Implementers and fixers use the latest available Sonnet with host effort default. |
 | Codex roles | Codex host exposes Sol 6.1 and effort controls. Same workflow. | Every role uses `gpt-6.1-sol` medium; no Terra or old Sol default. |
 | Model-only override | User selects another implementation model without specifying effort. | Change implementer/fixer model only; retain its host-specific effort and planner/reviewer defaults. |
 | Effort-only override | User requests high effort for planning only. | Planner uses its default model with high effort; implementation and review defaults remain unchanged. |
