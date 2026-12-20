@@ -70,8 +70,9 @@ the boundary to only the latest fix commit.
 3.  **Fix blocking findings**
     *   Resolve every substantiated High and Medium issue before starting the
         next loop.
-    *   For authorized fix work, default to `claude-sonnet-5-5` with the host's
-        effort default on Claude, or `gpt-6.1-sol` with `medium` effort on Codex.
+    *   For authorized fix work, default to the latest Sonnet available on
+        Claude with the host's effort default, or `gpt-6.1-sol` with `medium`
+        effort on Codex.
         Pass these controls when dispatching a fixer; disclose host model-selection
         limitations. Keep user overrides and unavailable-control handling as in
         `SKILL.md`. Fixers do not review their own fixes; fresh re-review uses

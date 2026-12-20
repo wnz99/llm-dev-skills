@@ -18,11 +18,12 @@ claim that a model is always better or cheaper for every task.
 | --- | --- | --- | --- |
 | Plan generation and semantic plan revisions | `claude-opus-5-5` | `gpt-6.1-sol` | `medium` |
 | Plan, task, final aggregate reviews, investigation and read-only verification | `claude-opus-5-5` | `gpt-6.1-sol` | `medium` |
-| Implementation, fix and integration/conflict edits | `claude-sonnet-5-5` | `gpt-6.1-sol` | Claude host default; Codex `medium` |
+| Implementation, fix and integration/conflict edits | Latest available Sonnet | `gpt-6.1-sol` | Claude host default; Codex `medium` |
 
 Resolve model and effort independently: an explicit user override changes only
 the named control and role. Pass supported controls through the native host
-API, using a host-equivalent selector only when it resolves to the named model.
+API. Resolve the latest available Sonnet using the host's supported selectors.
+Use a host-equivalent selector only when it resolves to the selected model.
 Do not infer that an implementer inherits the controller's model. Keep the
 implementation tier for review fixes; review itself uses the review tier.
 

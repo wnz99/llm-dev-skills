@@ -55,10 +55,10 @@ local copy of its algorithm.
 ## Model controls
 
 When dispatched, use the controller's resolved role controls. Standalone
-implementation defaults to `claude-sonnet-5-5` (Claude host effort default) on Claude, or
-`gpt-6.1-sol` with `medium` effort on Codex. User overrides change only named
-controls. Prose cannot switch the caller's model: disclose unenforceable
-defaults and use a capable host fallback. Stop affected work when an explicit
+implementation defaults to the latest Sonnet available on Claude with the host's
+effort default, or `gpt-6.1-sol` with `medium` effort on Codex. User overrides
+change only named controls. Prose cannot switch the caller's model: disclose
+unenforceable defaults and use a capable host fallback. Stop affected work when an explicit
 user control cannot be honored; report unexposed resolved controls as unavailable.
 Do not invoke another provider solely to force a default.
 
