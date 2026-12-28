@@ -53,19 +53,44 @@ the first unresolved policy question unless the user has declined the interview.
 Record confirmed answers in the existing discovery notes and pass them to a fresh
 planner.
 
-1. Carry the conversation into planning and confirm any unresolved scope before implementation.
+1. Carry the conversation into planning and confirm any unresolved scope before implementation. Record the original user requirements in `DISCOVERY.md` before drafting. Record later scope decisions separately so the original requirements remain available for comparison.
 2. Resolve the Beads binding and initialize the canonical schema-2 ledger with a `PENDING` plan gate as **Beads planning and registration** describes, before planner self-review or independent review. Prepare the plan in a fresh `wnz-implementation-planner` sub-agent, including its pre-draft clarity check, template and self-review, without implementation. Give it the binding and ID reservation rule; every independently verifiable task needs a stable `unit_id` and literal `beads_id` before review. If it returns `CLARIFICATION_REQUIRED`, follow the executor's pre-plan clarification path: use `wnz-grill-me` for policy uncertainty as above and offer it for other material gaps, collect confirmed decisions in existing records, then dispatch a fresh planner with bounded answers. Keep dependent drafting blocked until material gaps are resolved; add no phase or dashboard schema. Defer the independent plan gate to step 4 after the simplicity pass.
 3. Run `wnz-plan-simplicity-review` on the whole plan under shared independent routing (fresh non-inheriting native sub-agent). The reviewer remains read-only and returns justified proposals in its assigned report. A fresh `wnz-implementation-planner` applies accepted corrections to the plan; the coordinator projects actual decisions, removals and their reasons into existing FLOW.json `simplicity` and evidence fields. Keep the independent plan gate in step 4.
 4. Apply `wnz-phase-executor`'s `references/independent-plan-review.md` gate with a fresh, read-only `wnz-plan-reviewer`. Use `wnz-implementation-planner` for corrections. Follow the gate's cycles, two-round cap and annotation rules; record verdict and evidence for the latest semantic revision in FLOW.json `reviews`.
 5. If review changes add anything material, re-run the read-only simplicity review on those changes only, using another fresh isolated reviewer. Apply justified corrections through a fresh planner and project actual decisions as in step 3; preserve the existing plan gate and review-cycle limits.
 6. Offer Plannotator annotation when the plan is ready; open it on request and incorporate the feedback (feedback starts a new review cycle).
-7. Wait for user approval of the latest plan, its task IDs and decision points before implementation. Persist the matching review/gate tuple and separate user execution authorization in the original canonical ledger; record the approval summary in `approvals.plan`.
+7. Follow **Plan approval request**, then wait for user approval of the latest plan, its task IDs and decision points before implementation. Persist the matching review/gate tuple and separate user execution authorization in the original canonical ledger; record the approval summary in `approvals.plan`.
 8. Register the approved task graph in Beads through **Beads planning and registration**, retaining that ledger and its gate history. Only after full registration succeeds, copy the approved plan using the installed `gsd-quick` initialization and artifact conventions for tracking. Read that client's workflow and stop before planner/executor dispatch; a full quick invocation also executes work. Without installed GSD, write the **Tracking record** fallback instead. Preserve approved tasks and decisions without replanning. Record the quick path in `gsd_quick`.
 9. Execute with `wnz-phase-executor`; it owns `wnz-task-implementer` dispatch, verification, independent `wnz-code-reviewer` task reviews and fix loops. Do not add duplicate gates. Keep detailed execution and review evidence in its canonical ledger/reports; project supported summaries and evidence pointers into FLOW.json.
 10. Content (banks, reference answers, fixtures): model draft, fresh isolated native independent content review through shared routing, user approval, then freeze; record the approval in `approvals.content`.
 11. Apply **Commits and CI/CD** before preparing the first PR publication. Then apply host-discovered `wnz-ship` to prepare/create the PR with required release notes before the executor's final aggregate review. Stop shipping if that dependency is missing; obtain it from its matching directory in `wnz99/llm-dev-skills` through the host installer or manual installation. Use its template, language policy, commands and publication verification instead of a local creation procedure. Record the returned verified PR in `prs`, then follow the **PR review loop** below. After its merge gate passes, merge using the merge method from **Repository settings**. After the merge record the merge sha in FLOW.json `steps["11"].evidence` only. Keep the flow active while required verification, explicitly authorized live runs or GSD result updates remain.
 12. Paid or live runs only with explicit user approval.
 13. Update GSD context, summary and state with execution results and verification evidence. Complete the **Flow storage cleanup** below before marking FLOW.json `status: done` and `step: 13`, and only after the merge and all required work are verified complete. If required runs happen after merge, record pending work honestly in the premerge summary; publish later GSD results through the repository-approved follow-up branch/PR process using `wnz-ship` for PR creation, not direct writes to a shared integration checkout.
+
+## Plan approval request
+
+Use this format for initial and amended plan approval requests. Identify the
+latest reviewed revision and link to it. Keep the request brief and use the
+sections below in order.
+
+- **Key points**. Summarize the outcome and decisions that need approval in a
+  few short bullets. Keep supporting detail in the linked plan.
+- **Changes to original requirements**. Compare the plan with the original
+  requirements in `DISCOVERY.md`. Include all material differences, including
+  those agreed during discovery or review. If the original scope is unclear,
+  resolve it with the user before asking for approval.
+
+Use one short bullet per affected requirement. Start with **Added**, **Changed**,
+**Removed** or **Deferred**, followed by the requirement name and its ID when
+available. State the original and proposed behavior where applicable, plus why
+it changed and what the user will notice or need to decide. Use two short
+sentences if needed. Use the example below as a pattern.
+
+- **Changed — CSV export (R3).** The request covered all records. The plan
+  exports filtered results to match the current view.
+
+If there are no material differences, write `- None.` under that heading.
+End the request with an explicit ask to approve the linked revision.
 
 ## Beads planning and registration
 
