@@ -193,6 +193,12 @@ the same skill name.
 
 ## Optional Flow Status plugin
 
+For system-wide local cleanup after verified PR merges, see the optional
+[merged-PR hook setup](../plugins/flow-status/setup/MERGED-PR-CLEANUP.md).
+It covers Codex and Claude Code without repository enrollment and includes
+ownership safeguards, isolated validation and rollback. It works independently
+of the Flow Status panel and workflow installation below.
+
 Flow Status is a read-only Herdr panel. It shows a flow's next action, phases
 and tasks, their recorded summaries, and recorded elapsed and finish times.
 Elapsed time includes pauses and review loops. Missing historical summaries

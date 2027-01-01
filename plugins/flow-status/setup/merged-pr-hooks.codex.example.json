@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABSOLUTE/PYTHON3 -E -s /ABSOLUTE/INSTALLED/wnz-repo-cleanup/scripts/merged_pr_hook.py --client codex",
+            "timeout": 30,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/ABSOLUTE/PYTHON3 -E -s /ABSOLUTE/INSTALLED/wnz-repo-cleanup/scripts/merged_pr_hook.py --client codex",
+            "timeout": 30,
+            "additionalContextLimit": 12000
+          }
+        ]
+      }
+    ]
+  }
+}

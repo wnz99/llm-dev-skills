@@ -1,5 +1,106 @@
 # Validation record
 
+## Quiet ordinary retention — 2027-01-01
+
+Core outcomes now distinguish affirmative ineligibility/retention from recovery
+failures through `recovery_required`. The adapter consumes this diagnostic flag
+without parsing new reason strings. All existing eligibility conditions, guards,
+statuses and mutation operations remain unchanged. Verified linked candidates
+retain their quoted follow-through context even when recovery is unnecessary.
+
+Fresh checks passed: 20 hook tests, 50 guarded-core tests and 42 manual
+regressions. Focused real-core cases prove quiet empty PR discovery, exact open
+and closed unmerged PRs, explicit retention, default/PR-base/ruleset/legacy
+protection, with directories and refs preserved. Changed identity/head, duplicate
+matches and malformed evidence still produce recovery guidance. Actual API
+parser failures for authentication/access, malformed JSON and provider errors
+reach fixed context without leaking response text. Existing owner/flow/data,
+release/removal and partial-retry regressions pass. These controlled local
+fixtures establish no live provider, native loader or model-delivery result.
+
+## Lifecycle review fixes — 2027-01-01
+
+Claude's documented `fork` startup now matches the global example and reaches
+the shared core. Fixed, bounded deferral actions reach both clients through
+event-specific `additionalContext`; exit-zero stderr is not model-visible in
+Claude. Top-level and unverified/unattached candidate failures preserve work
+and receive diagnostics without linked-worktree release instructions.
+Unsupported remotes, non-Git directories, irrelevant input and absent topic
+candidates remain quiet. Existing verified-candidate instructions and the
+guarded core/API are unchanged.
+
+Fresh checks passed: 18 hook tests and nine package-governance tests. A copied
+standalone package passed 16 hook tests with the two optional source-example
+tests explicitly skipped. Regressions cover both startup source sets, global
+fork dispatch, provider/auth/tool failures, exhausted budgets, a real busy
+coordination lock, successful CLI context output, private-text exclusion and
+quiet unsupported inputs. Existing owner/flow/data, removal and partial-retry
+fixtures still pass. Python 3.9 grammar and both example JSON files passed.
+These are local fixture checks, not native loader/model-delivery proof or
+independent approval. No live settings, provider or paid model session changed.
+
+## Guarded candidate fairness fix — 2027-01-01
+
+The private cursor now advances the first candidate by one per invocation.
+Each retained candidate can therefore receive a fresh operation budget even
+when its predecessor repeatedly exhausts the shared deadline. The overall
+time, command, provider-read and two-candidate limits remain unchanged.
+
+A regression with two real topic refs expires the first candidate's command
+budget through the controlled provider fixture. Both refs remain after that
+run; the next invocation removes the eligible linked worktree and its exact
+ref through the normal guards, while preserving the slow candidate. This test
+failed before the cursor fix and passed afterward. The existing four-candidate
+rotation test also passes with the overlapping selection windows.
+
+Final executable checks passed: 50 guarded-core tests, 42 manual regressions
+and nine package-governance tests. Package frontmatter, relative links, prompt
+fences, Python 3.9 grammar, evaluation IDs, shell syntax and isolated installed
+CLI checks passed. These remain fixture-based author checks; no live cleanup,
+provider authentication, client-hook activation or independent approval is
+claimed. The existing capability/adversarial and activation cases retain their
+prior documented scope and limitations.
+
+## Guarded merged-PR core — 2027-01-01
+
+The separate `scripts/merged_pr_cleanup.py` entrypoint implements exact GitHub
+merge proof, common-directory coordination, owner claim/release, flow vetoes,
+strict local-data preservation and guarded recovery. Manual commands retain
+their existing approval and ancestry behavior. The owner-facing protocol and
+version-1 adapter contract are documented in
+[the guarded reference](../references/merged-pr-cleanup.md).
+
+- `python3 skills/wnz-repo-cleanup/evals/test_merged_pr_cleanup.py` passed 49
+  disposable real-Git tests. They cover actual regular, squash and rebase
+  histories; retained merge-result ancestry; deleted provider heads; multiple
+  never-enrolled repositories; uniquely inferred forks; exact PR/head/base
+  identity; protection and retention; complete discovery and direct hints;
+  finalized and invalid flow inventories; owner release, PID reuse and cwd
+  vetoes; local changes, ignored data, hidden index and unique reflog history;
+  lock contention; CAS races; and partial-removal re-entry.
+- `python3 skills/wnz-repo-cleanup/evals/test_cleanup.py` passed all 42 existing
+  manual regressions. `python3 -m unittest discover -s tests -p
+  test_skill_packages.py -q` passed all nine package-governance tests.
+- PyYAML frontmatter parsing, JSON evaluation IDs, Python 3.9 grammar, package
+  relative links and Markdown fences passed. Both Bash wrappers passed
+  `bash -n`, and `git diff --check` passed.
+- An isolated installed package copy ran the actual CLI against a disposable
+  repository without topic candidates, returned `quiet`, and ignored hostile
+  inherited Git/GitHub repository selectors. CLI help exposes all four commands.
+- New capability/adversarial cases 24–25 were exercised as local author
+  simulations against the documented owner protocol and executable fixture
+  outcomes. Metadata-only author classification matched activation case 26
+  and non-trigger cases 5, 6, 7, 23 and 27. These are scoped self-checks, not
+  native loader measurements, independent review or model-comparison evidence.
+
+All GitHub evidence used controlled read-only provider fixtures. No live
+destructive run, authenticated provider call, paid model eval, client settings
+change or global hook activation occurred. The first 25-test core suite passed;
+an expanded harness then called its active mock instead of the original cwd
+function in one assertion. That harness defect was corrected before the final
+49-test passing run. Native hook delivery and model follow-through remain the
+adapter task's acceptance boundary.
+
 ## Deletion safeguard regressions — 2026-12-09
 
 - The cleanup suite checks that ignored native and build folders with manual
@@ -266,3 +367,35 @@ labels the current Haiku tier fastest. Availability is host/account-specific.
 The runtime policy uses current host discovery instead of hard-coding a dated
 model ID or claiming cost proves speed. Native model controls must actually be
 used; unsupported switching is disclosed, not simulated by prose.
+## Lifecycle adapters and owner follow-through (2027-01-01)
+
+T2 adds one bundled adapter with explicit `codex` and `claude` selectors. Fresh
+source verification: 14 hook protocol/integration tests, 50 guarded-core tests,
+42 manual tests and nine package-governance tests passed. The hook tests use
+real disposable Git repositories and the core's controlled read-only provider
+fixture. They cover documented startup sources and Bash payloads, strict direct
+merge wake-ups, event-cwd scoping, failed-command/output irrelevance, malformed
+and oversized input, hostile quoted identity, unknown/needed ownership, ignored
+data and active-flow vetoes, outside-owner release/removal, partial removal and
+retry, and global example append/rollback preserving unrelated hooks.
+
+Both events emit the matching `hookEventName` and bounded `additionalContext`.
+The fixed instructions preserve deterministic authority and require directory,
+registration and exact ref verification or a concrete blocker. Protocol fixtures
+check this shape and instruction contract. Timing follows the official clients'
+documented next-request behavior; fixtures do not prove native context delivery
+or launch a model request. The two optional setup-example tests skip explicitly
+when running the standalone installed package without the source setup bundle.
+The installed-copy CLI smoke runs with hostile `PYTHONPATH`/`PYTHONHOME` and the
+documented `-E -s` flags. No runtime resource lies outside the skill package.
+
+YAML frontmatter, Python 3.9 grammar, package/document links and Markdown fences,
+both example JSON files and whitespace were checked. Official Codex and Claude
+hook references were refreshed; local inventory reported Codex `0.180.0` with
+stable hooks enabled and Claude Code `2.1.358`. No paid/native model session,
+live provider request, provider mutation, global configuration change or live
+hook activation occurred. Native loader acceptance, next-request delivery and
+model compliance remain separate authorized smoke/evaluation work. Existing
+cases 24–27 retain guarded capability/adversarial and activation/non-trigger
+expectations; the new deterministic suite supplies local execution evidence,
+not fresh-context model evaluation or independent approval.
