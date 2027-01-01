@@ -310,8 +310,12 @@ class MergedCleanupTests(unittest.TestCase):
     def test_unique_reflog_history_retained(self):
         (self.tree / "tracked").write_text("abandoned unique work")
         self.git("commit", "-am", "not delivered", repo=self.tree)
+        retained_tip = self.git("rev-parse", "HEAD", repo=self.tree).stdout.strip()
         self.git("reset", "--hard", self.tip, repo=self.tree)
         self.preserved("data")
+        self.git("branch", "fix", retained_tip)
+        self.assertEqual(self.first()["status"], "removed")
+        self.assertEqual(self.git("rev-parse", "refs/heads/fix").stdout.strip(), retained_tip)
 
     def test_locked_or_missing_worktree_retained(self):
         self.git("worktree", "lock", str(self.tree))
@@ -358,11 +362,30 @@ class MergedCleanupTests(unittest.TestCase):
         self.preserved("provider")
 
     def test_non_topic_and_no_candidates_skip_provider(self):
-        self.git("worktree", "remove", str(self.tree))
-        self.git("branch", "-m", self.name, "release/next")
-        self.commands.calls.clear()
-        self.assertEqual(self.run_cleanup()["status"], "quiet")
-        self.assertEqual(self.commands.calls, [])
+        for name in ("release/next", "feature", "feat", "fix", "bugfix", "hotfix",
+                     "docs", "doc", "chore", "refactor", "test", "perf", "build", "ci", "style"):
+            with self.subTest(name=name):
+                self.git("branch", "-m", self.name, name)
+                self.name = name
+                self.ref = "refs/heads/" + name
+                self.set_pr()
+                self.commands.calls.clear()
+                result = self.run_cleanup()
+                self.assertEqual(result["status"], "quiet", result)
+                self.assertEqual(result["candidates"], [])
+                self.assertEqual(self.commands.calls, [])
+                self.assertTrue(self.tree.exists())
+                self.assertEqual(self.git("rev-parse", self.ref).stdout.strip(), self.tip)
+                self.assertIn(self.ref, self.git("worktree", "list", "--porcelain").stdout)
+                for action in ("claim", "release"):
+                    with self.assertRaises(core.Deferred) as rejected:
+                        core.transition(self.tree if action == "claim" else self.repo,
+                                        self.ref, action, os.getpid(),
+                                        commands=self.commands, state_directory=self.state)
+                    self.assertEqual(rejected.exception.reason,
+                                     "Only exact eligible refs use this coordination protocol")
+                self.assertEqual(self.commands.calls, [])
+                self.assertFalse(core.topic(self.ref + "/"))
 
     def test_unknown_repository_and_unsupported_remote_preserve_without_api(self):
         self.git("remote", "set-url", "source", "/tmp/local.git")

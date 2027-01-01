@@ -276,8 +276,9 @@ class Coordination:
 
 def topic(ref):
     name = ref.removeprefix("refs/heads/")
-    return (len(name) <= 240 and name.partition("/")[0] in TOPICS
-            and name not in LONG_LIVED and name.partition("/")[0] not in NAMESPACES)
+    prefix, separator, suffix = name.partition("/")
+    return (len(name) <= 240 and separator == "/" and bool(suffix) and prefix in TOPICS
+            and name not in LONG_LIVED and prefix not in NAMESPACES)
 
 
 def identity(repository, ref, state):
