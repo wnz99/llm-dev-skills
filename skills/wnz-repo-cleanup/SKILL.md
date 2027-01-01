@@ -6,9 +6,11 @@ description: >-
   docs; report deletion candidates with integration evidence immediately, then
   execute only approved items, including verified merged remote branches, with
   bundled scripts. Use for post-feature cleanup or stale worktree/artifact cleanup.
+  Also inspect guarded merged-PR eligibility and coordinate an owner's claim,
+  outside release and retry when installed lifecycle hooks retain a worktree.
   Do not use for dead-code refactors, production data retention, recurring CI
   branch automation, or a read-only workflow-health audit.
-compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Independent review requests additionally require wnz-independent-review. Optional host model selection, session ownership tools and GitHub CLI (PR evidence) have explicit fallbacks below.
+compatibility: Requires Bash, Python 3.9+ and Git with worktree list --porcelain -z support. Guarded merged-PR automation additionally requires POSIX file locks, ps, lsof and authenticated GitHub CLI; unavailable evidence defers cleanup. Independent review requests additionally require wnz-independent-review. Optional host model selection, session ownership tools and manual GitHub CLI evidence have explicit fallbacks below.
 ---
 
 # Repository Cleanup
@@ -49,6 +51,13 @@ When using a worker, pass only bounded scope and results; close it after collect
 the result using the host's close control. If unavailable, report that limitation.
 
 ## Deletion boundary
+
+The manual commands below keep their item-level approval and ancestry rules.
+For the separately authorized global merged-PR policy, read
+[Guarded merged-PR cleanup](references/merged-pr-cleanup.md) before inspecting,
+claiming, releasing or retrying automated cleanup. That entrypoint uses exact
+GitHub merge proof and its own stricter ownership and local-data guards; manual
+generated-output approval does not authorize unattended output deletion.
 
 Inventory is read-only; this skill does not itself grant deletion permission.
 Present concrete items before obtaining approval, unless the user has already
@@ -260,5 +269,15 @@ push, reinstall dependencies or schedule recurring cleanup merely to finish.
 When modifying this package, read [evals/evals.json](evals/evals.json) and run its
 normal, adversarial and activation cases in disposable repositories. Run
 [evals/test_cleanup.py](evals/test_cleanup.py) for executable loss-prevention and
-removal checks. Read [evals/validation.md](evals/validation.md) for recorded evidence
+removal checks. Run [evals/test_merged_pr_cleanup.py](evals/test_merged_pr_cleanup.py)
+for the guarded core's disposable Git and provider-fixture checks.
+Read [evals/validation.md](evals/validation.md) for recorded evidence
 and limitations. These are authoring checks, not steps in ordinary cleanup.
+
+For global lifecycle integration, the bundled
+[client adapter](scripts/merged_pr_hook.py) accepts an explicit `--client codex`
+or `--client claude` and documented hook JSON on stdin. It delegates cleanup
+to the guarded core and emits bounded owner follow-through context. Run
+[evals/test_merged_pr_hook.py](evals/test_merged_pr_hook.py) when changing its
+event parsing, output instructions or installation examples. This adapter does
+not alter the manual cleanup approval policy.

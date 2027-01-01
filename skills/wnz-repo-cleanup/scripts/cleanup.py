@@ -37,9 +37,9 @@ def merged(repo, tip, base):
     return result.returncode == 0
 
 
-def worktrees(repo):
+def worktrees(repo, runner=None):
     records = []
-    for block in git(repo, "worktree", "list", "--porcelain", "-z").stdout.split("\0\0"):
+    for block in (runner or git)(repo, "worktree", "list", "--porcelain", "-z").stdout.split("\0\0"):
         record = {}
         for field in block.split("\0"):
             if field:
